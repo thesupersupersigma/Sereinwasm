@@ -15,7 +15,7 @@ extensions = { path = "crates/extensions" }
 discord-voice = { path = "crates/discord-voice" }
 deepfilternet = { path = "crates/deepfilternet" }
 model = { path = "crates/model" }
-client-core = { path = "crates/client-core" }
+client-core = { path = "crates/client-core", default-features = false }
 discord-protocol = { path = "crates/discord-protocol" }
 discord-api = { path = "crates/discord-api" }
 discord-gateway = { path = "crates/discord-gateway" }

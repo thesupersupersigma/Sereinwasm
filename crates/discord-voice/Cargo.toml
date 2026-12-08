@@ -5,7 +5,7 @@ edition.workspace = true
 license.workspace = true
 
 [dependencies]
-client-core.workspace = true
+client-core = { workspace = true, features = ["transport"] }
 model.workspace = true
 platform.workspace = true
 tokio.workspace = true

@@ -6,7 +6,7 @@ license.workspace = true
 
 [dependencies]
 model.workspace = true
-client-core.workspace = true
+client-core = { workspace = true, features = ["transport"] }
 discord-protocol.workspace = true
 wreq.workspace = true
 wreq-util.workspace = true

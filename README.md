@@ -1,3 +1,19 @@
+# Sereinwasm
+
+**Sereinwasm** runs [Serein](https://github.com/ViceVerse-cz/Serein)'s egui interface in the browser
+(WebAssembly) and moves Discord networking to a small native **bridge** server that the browser talks to over one
+WebSocket. It is a single-user, self-hosted setup maintained by `thesupersupersigma`.
+
+- Unofficial fork of [ViceVerse-cz/Serein](https://github.com/ViceVerse-cz/Serein), frozen at upstream commit
+  `11dc638fe5d5cd688a1197278d95c1d220bc3d77`. Not affiliated with or endorsed by the Serein authors or Discord.
+- Same licence as upstream: MIT OR Apache-2.0 (see `LICENSE-MIT`, `LICENSE-APACHE` and
+  `THIRD_PARTY_NOTICES.md`, kept unchanged).
+- Design and status: [`brainstorm.md`](brainstorm.md). Deployment: `docs/deploy.md`.
+
+The rest of this README is upstream Serein's, kept as-is.
+
+---
+
 # Serein
 
 <p align="center">

@@ -21,7 +21,7 @@ discord-voice.workspace = true
 eframe.workspace = true
 ui.workspace = true
 model.workspace = true
-client-core.workspace = true
+client-core = { workspace = true, features = ["transport"] }
 discord-api.workspace = true
 discord-gateway.workspace = true
 discord-protocol.workspace = true
