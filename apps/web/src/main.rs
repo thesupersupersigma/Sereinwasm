@@ -1,6 +1,7 @@
 //! Sereinwasm browser shell: Serein's egui interface on an eframe web canvas.
 #![cfg_attr(not(target_arch = "wasm32"), allow(dead_code))]
 
+mod account;
 mod app;
 #[cfg(all(target_arch = "wasm32", not(feature = "demo")))]
 mod images;

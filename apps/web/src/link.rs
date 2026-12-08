@@ -45,6 +45,8 @@ pub struct Link {
 	/// Counts sockets; an upload started on an older one is lost.
 	connection: u64,
 	upload_statuses: Vec<UploadStatus>,
+	/// Counts applied snapshots; each one starts a fresh `State`.
+	snapshots: u64,
 }
 
 fn socket_url() -> String {
@@ -83,6 +85,7 @@ impl Link {
 			ctx: ctx.clone(),
 			connection: 0,
 			upload_statuses: Vec::new(),
+			snapshots: 0,
 		};
 		link.connect();
 		link
@@ -109,6 +112,10 @@ impl Link {
 		let id = self.next_request;
 		self.next_request += 1;
 		id
+	}
+
+	pub fn snapshots(&self) -> u64 {
+		self.snapshots
 	}
 
 	pub fn take_upload_statuses(&mut self) -> Vec<UploadStatus> {
@@ -212,6 +219,7 @@ impl Link {
 						}
 						// Replayed history is not news: only live events alert, as on desktop.
 						while state.take_notification().is_some() {}
+						self.snapshots += 1;
 						self.status = Status::Live;
 						self.backoff = Duration::from_secs(1);
 						self.notice = None;

@@ -19,6 +19,8 @@ pub struct WebApp {
 	paste: crate::paste::Paste,
 	#[cfg(target_arch = "wasm32")]
 	prefs: crate::prefs::Prefs,
+	#[cfg(all(target_arch = "wasm32", not(feature = "demo")))]
+	account: crate::account::Account,
 	/// A channel named by the page's `#/channels/..` hash, opened once the session has it.
 	#[cfg(all(target_arch = "wasm32", not(feature = "demo")))]
 	pending_route: Option<model::Id>,
@@ -42,6 +44,8 @@ impl WebApp {
 			paste: crate::paste::Paste::new(ctx),
 			#[cfg(target_arch = "wasm32")]
 			prefs,
+			#[cfg(all(target_arch = "wasm32", not(feature = "demo")))]
+			account: crate::account::Account::default(),
 			messaging,
 			state: initial_state(),
 			#[cfg(all(target_arch = "wasm32", not(feature = "demo")))]
@@ -100,6 +104,12 @@ impl eframe::App for WebApp {
 				&mut self.state,
 				&mut self.uploads,
 			);
+			self.account.update(
+				self.link.snapshots(),
+				&mut self.messaging,
+				&mut self.state,
+			);
+			commands.extend(self.state_hooks(ui.ctx()));
 			let commands = self
 				.uploads
 				.intercept(commands, &mut self.state, &mut self.link);
@@ -124,6 +134,27 @@ impl eframe::App for WebApp {
 
 #[cfg(all(target_arch = "wasm32", not(feature = "demo")))]
 impl WebApp {
+	/// What desktop's frame loop asks of the client state after drawing: removed reply targets,
+	/// GIF favourite and emoji-usage saves to Discord, and preload retries.
+	fn state_hooks(&mut self, ctx: &egui::Context) -> Vec<client_core::Command> {
+		let deleted = self.state.take_reply_deletions();
+		if let Some(&(channel, _)) = deleted.first() {
+			let ids: Vec<_> = deleted.into_iter().map(|(_, id)| id).collect();
+			self.messaging.messages_deleted(ctx, channel, &ids);
+		}
+		let mut commands: Vec<_> = self.state.take_gif_favorites_command().into_iter().collect();
+		let now = web_time::Instant::now();
+		if let Some(command) = self.state.take_emoji_frecency_command(now) {
+			commands.push(command);
+		} else if let Some(due) = self.state.emoji_frecency_due()
+			&& due > now
+		{
+			ctx.request_repaint_after(due - now);
+		}
+		commands.extend(self.state.take_preload_retries());
+		commands
+	}
+
 	/// Opens the deep-linked channel as soon as the live session knows it. A link to a channel
 	/// the session never shows is dropped when the session is live and has its channel list.
 	fn open_pending_route(&mut self, status: crate::link::Status) -> Vec<client_core::Command> {
