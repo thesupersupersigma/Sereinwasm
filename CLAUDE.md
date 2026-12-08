@@ -19,11 +19,12 @@ otherwise, this file wins.
 - Every commit must build (`cargo check` for the crates you touched, native and/or wasm32 as relevant).
 - No secrets in git, ever. This repo is public. Discord tokens, Cloudflare settings, the bridge URL and build
   seeds live in the server's environment, not here.
-- Live Discord testing is allowed with the token from env var `DISCORD_TOKEN`:
-  - **never print, log, echo, write to a file or commit the token's value**;
-  - live tests only send/edit/delete/react in the one test channel in `SWASM_TEST_CHANNEL_ID`; reading
-    elsewhere is fine;
-  - keep live runs short and few (one login per test run, no reconnect loops);
-  - fake mode (Serein's synthetic data: `demo` features, `crates/test-support`) is still the default for
-    automated tests.
+- **No live Discord runs from cloud sessions.** The cloud egress proxy blocks WebSocket upgrades, so the Discord
+  gateway can't connect, and no token is provided there. All automated and cloud testing uses fake mode
+  (Serein's synthetic data: `demo` features, `crates/test-support`, `bridge --fake`). The live test is the
+  owner's first Coolify deploy, following the checklist at the end of `docs/deploy.md`.
+- If a Discord token is ever present in your environment (`DISCORD_TOKEN`): **never print, log, echo, write to a
+  file or commit its value**, and don't start a live run unless a prompt explicitly asks for one. Any live run
+  only sends/edits/deletes/reacts in the one test channel (`SWASM_TEST_CHANNEL_ID`), is short (one login, no
+  reconnect loops) and is never part of `cargo test`.
 - Don't deploy, create releases, or change repository settings except where a prompt explicitly says so.

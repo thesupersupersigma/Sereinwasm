@@ -20,9 +20,9 @@
   default-features = false }` (turns off its `transport` feature: wreq/BoringSSL/tokio-net). Crates that need
   transport must enable `client-core/transport` themselves.
 - `crates/ui` has a `demo` feature, and `apps/desktop` has `*_demo.rs` binaries plus `crates/test-support` with
-  synthetic data. Use these for every automated test. Live Discord testing is allowed under the rules in
-  `prompts/_rules.md` ("Live Discord testing"): token only from `DISCORD_TOKEN`, writes only in
-  `SWASM_TEST_CHANNEL_ID`, short and few runs.
+  synthetic data. Use these (and `bridge --fake`) for every test. **No live Discord runs from cloud sessions**
+  (the proxy blocks WebSockets; no token there). The owner's first Coolify deploy after Phase 7 is the live test,
+  using the checklist at the end of `docs/deploy.md` (see `prompts/_rules.md`, "Live Discord testing").
 
 ## Fixed decisions (summary; the reasoning is in brainstorm.md)
 - Single user only (the owner), behind Cloudflare Access. No multi-account, no account system.
@@ -165,6 +165,8 @@ Go through `apps/desktop/src` and give each feature a web path, in this order, c
   4. How to get the Discord token into the env var **without** pasting it into any chat or AI tool, and a warning
      that a user token is full account access and third-party clients are against Discord's terms.
   5. First-run checks (`/healthz`, open the site, expected logs) and how to roll back (redeploy previous commit).
+  6. Ends with a short **live-test checklist** (this first deploy is the live test): connect, open the test
+     channel, send/edit/delete one message, and exactly which logs to copy back if a step fails.
 - **Done when:** Dockerfile + `docs/deploy.md` are pushed.
 
 ## Phase 8 — Final check
@@ -177,8 +179,10 @@ Go through `apps/desktop/src` and give each feature a web path, in this order, c
 - Sync upstream Serein (merge ViceVerse-cz/Serein main), fix fallout in bridge-protocol serde derives and the
   bridge's #[path] reuse of connection.rs, re-run fake and live tests.
 - Fetch only (`git fetch https://github.com/ViceVerse-cz/Serein main`); never push or open PRs there.
+- "Live tests" here means: the owner redeploys on Coolify and repeats the `docs/deploy.md` live-test checklist
+  (cloud sessions can't reach the Discord gateway).
 - **Done when:** the merge is pushed to `master`, desktop/web/bridge build, `cargo test -p bridge-protocol -p bridge`
-  pass, the fake-mode Playwright run passes, and one short live run (per `_rules.md`) passes.
+  pass, the fake-mode Playwright run passes; the owner's live-test checklist is listed under "owner must do".
 
 ## When a session ends
 Report per `prompts/_rules.md` ("When done"), plus the progress line: `SEREINWASM: phase N of 9, about X %`.
@@ -252,20 +256,12 @@ Report per `prompts/_rules.md` ("When done"), plus the progress line: `SEREINWAS
 - Session 2 (2026-12-08): restored this prompt's phase text (a Phase 1 edit had cut it to the Resume notes), added
   Phase 9, live-testing rules (`_rules.md`, `CLAUDE.md`), cherry-picked upstream `e1b6e32` (serde_json 1.0.157).
   Web deep links: `#/channels/<server or @me>/<channel>` opens that channel; the hash follows the open channel.
-- Live Discord run: **not possible from the cloud containers.** In session 2 (after a restart) `DISCORD_TOKEN` and
-  `SWASM_TEST_CHANNEL_ID` were present; the bridge started (one login) but only ever published `Disconnected`:
-  the cloud egress proxy carries HTTPS (REST `/api/v10/gateway` → 200) but not WebSocket upgrades
-  (`/root/.ccr/README.md`, "Not supported through the proxy"), so the gateway cannot connect. The bridge was stopped
-  at once (no reconnect loop); nothing was sent. Run it on a machine with direct network access:
-  1. `cd apps/web && trunk build --release && cd ../.. && cargo build -p bridge`
-  2. `SWASM_INSECURE_DEV=1 SWASM_DIST=apps/web/dist SWASM_DATA_DIR=ignored/live-data ./target/debug/bridge
-     > ignored/bridge-live.log 2>&1 &` (one login; the bridge reads the token itself)
-  3. `node apps/web/e2e/bridge-run.js http://127.0.0.1:8080 "$SWASM_TEST_CHANNEL_ID" ignored/e2e-live`
-  4. stop the bridge (`pkill -f target/debug/bridge`), check `ignored/bridge-live.log` for errors.
-  The script (proved in fake mode against channel 21: open by link, send, edit via ↑, delete via Shift-hover
-  trash, all confirmed by an observer WS client) deletes by id over the protocol if anything newer arrived in the
-  channel or a step failed, so it leaves nothing behind. Screenshots of a live run may show real names: keep them
-  in `ignored/`, never commit them.
+- Live Discord run (2026-12-08, decided by the owner): **no live runs from cloud sessions.** The egress proxy
+  carries HTTPS (REST `/api/v10/gateway` → 200) but not WebSocket upgrades (`/root/.ccr/README.md`), so the gateway
+  never connects; the token has been removed from the cloud environment. The owner's first Coolify deploy after
+  Phase 7 is the live test (checklist at the end of `docs/deploy.md`). `apps/web/e2e/bridge-run.js` can also drive a
+  live bridge on a machine with direct network access (`node apps/web/e2e/bridge-run.js <url> <channel id>
+  <screenshot dir>`; it cleans up after itself); screenshots of a live run may show real names, never commit them.
 - Fuzz lockfile: `cargo metadata --locked --manifest-path fuzz/Cargo.toml` already failed before session 2 (the
   fork's crate changes aren't in `fuzz/Cargo.lock`); not fixed, fuzzing isn't part of this port.
 - Phases 6–9 untouched.

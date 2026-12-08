@@ -294,6 +294,8 @@ Next after v1: voice prompt (1.19).
 
 ## 5. Change Log
 
+- **2026-12-08 (build, session 3)**: No live Discord runs from cloud sessions any more (proxy blocks WebSockets, token
+  removed); the owner's first Coolify deploy is the live test, with a checklist at the end of `docs/deploy.md`.
 - **2026-12-08 (build, session 2)**: Live testing allowed (rules in CLAUDE.md/_rules.md); git identity set; upstream
   `e1b6e32` (serde_json advisories) cherry-picked; Phase 9 (one upstream sync after v1) added; 1.15 changed from
   freeze to one sync. Phase 5: deep links, media through a bridge `/media` proxy, uploads over the WebSocket,
