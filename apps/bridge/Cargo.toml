@@ -36,3 +36,4 @@ workspace = true
 base64 = "0.22"
 rsa = "0.9"
 tokio = { workspace = true, features = ["rt", "macros"] }
+tokio-tungstenite.workspace = true

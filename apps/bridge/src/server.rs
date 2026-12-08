@@ -33,6 +33,10 @@ pub enum Backend {
 }
 impl Backend {
 	fn execute(&self, command: Command) -> Result<(), String> {
+		// Voice is postponed: never join a call nobody can hear, whatever a tab sends.
+		if matches!(command, Command::Voice(_)) {
+			return Err("Voice isn't available in the browser yet".into());
+		}
 		match self {
 			Self::Fake(fake) => fake.execute(command),
 			Self::Discord(discord) => discord.execute(command),
@@ -231,5 +235,108 @@ async fn tab(app: App, mut socket: WebSocket) {
 				}
 			}
 		}
+	}
+}
+
+#[cfg(test)]
+mod tests {
+	use super::{Backend, router};
+	use crate::{fake::Fake, hub::Hub};
+	use bridge_protocol::{Action, ClientMessage, ErrorCode, Hello, ServerMessage, decode, encode};
+	use client_core::{Command, Event};
+	use futures_util::{SinkExt as _, StreamExt as _};
+	use model::Id;
+	use std::sync::Arc;
+	use tokio_tungstenite::tungstenite::Message;
+
+	async fn serve() -> String {
+		let hub = Hub::new();
+		let backend = Arc::new(Backend::Fake(Fake::start(hub.clone())));
+		let dist = std::env::temp_dir().join("swasm-bridge-test-dist");
+		let app = router(hub, backend, None, &dist);
+		let listener = tokio::net::TcpListener::bind("127.0.0.1:0").await.unwrap();
+		let address = listener.local_addr().unwrap();
+		tokio::spawn(async move { axum::serve(listener, app).await.unwrap() });
+		format!("ws://{address}/ws")
+	}
+
+	fn hello(version: u32) -> Message {
+		Message::text(
+			encode(&ClientMessage::Hello(Hello {
+				protocol_version: version,
+				build_id: "test".into(),
+			}))
+			.unwrap(),
+		)
+	}
+
+	async fn next<S>(socket: &mut S) -> ServerMessage
+	where
+		S: futures_util::Stream<Item = Result<Message, tokio_tungstenite::tungstenite::Error>> + Unpin,
+	{
+		loop {
+			match socket.next().await.unwrap().unwrap() {
+				Message::Text(text) => return decode(&text).unwrap(),
+				_ => continue,
+			}
+		}
+	}
+
+	#[tokio::test]
+	async fn fake_session_over_the_websocket() {
+		let url = serve().await;
+
+		let (mut old, _) = tokio_tungstenite::connect_async(&url).await.unwrap();
+		old.send(hello(99)).await.unwrap();
+		assert!(matches!(next(&mut old).await, ServerMessage::Error(e) if e.code == ErrorCode::Version));
+
+		let (mut tab, _) = tokio_tungstenite::connect_async(&url).await.unwrap();
+		tab.send(hello(bridge_protocol::PROTOCOL_VERSION)).await.unwrap();
+		assert!(matches!(next(&mut tab).await, ServerMessage::Hello(_)));
+		let ServerMessage::Snapshot(snapshot) = next(&mut tab).await else { panic!("snapshot") };
+		assert!(matches!(snapshot.events.first(), Some(Event::Ready { .. })));
+
+		let action = |request_id, command| {
+			Message::text(encode(&ClientMessage::Action(Action { request_id, command })).unwrap())
+		};
+		tab.send(action(
+			1,
+			Command::Send {
+				sticker: None,
+				channel: Id(21),
+				content: "synthetic hello".into(),
+				nonce: "n1".into(),
+				reply: None,
+			},
+		))
+		.await
+		.unwrap();
+		assert!(matches!(next(&mut tab).await, ServerMessage::ActionResult(r) if r.request_id == 1 && r.result.is_ok()));
+		let ServerMessage::Event(sent) = next(&mut tab).await else { panic!("send result") };
+		let Event::SendResult { result: Ok(message), .. } = sent.event else { panic!("send result") };
+		assert_eq!(message.content, "synthetic hello");
+		assert!(matches!(next(&mut tab).await, ServerMessage::Event(e) if matches!(e.event, Event::Message(_))));
+
+		tab.send(action(
+			2,
+			Command::Edit {
+				request: 5,
+				channel: Id(21),
+				message: message.id,
+				content: "edited".into(),
+			},
+		))
+		.await
+		.unwrap();
+		assert!(matches!(next(&mut tab).await, ServerMessage::ActionResult(_)));
+		let ServerMessage::Event(edited) = next(&mut tab).await else { panic!("edit") };
+		assert!(matches!(edited.event, Event::Edited { result: Ok(m), .. } if m.content == "edited" && m.edited));
+
+		// A second tab joining later replays the sent message in its snapshot.
+		let (mut late, _) = tokio_tungstenite::connect_async(&url).await.unwrap();
+		late.send(hello(bridge_protocol::PROTOCOL_VERSION)).await.unwrap();
+		next(&mut late).await;
+		let ServerMessage::Snapshot(snapshot) = next(&mut late).await else { panic!("snapshot") };
+		assert!(snapshot.events.iter().any(|e| matches!(e, Event::Message(m) if m.id == message.id)));
 	}
 }

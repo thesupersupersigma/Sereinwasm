@@ -2,7 +2,10 @@
 use crate::hub::Hub;
 use client_core::{Command, Envelope, Event};
 use model::{Id, Message, User};
-use std::sync::{Arc, Mutex};
+use std::{
+	collections::HashMap,
+	sync::{Arc, Mutex},
+};
 
 pub const GENERATION: u64 = 1;
 /// Discord's snowflake epoch (2015-01-01), for synthetic ids that sort by time.
@@ -10,11 +13,14 @@ const DISCORD_EPOCH_MS: u64 = 1_420_070_400_000;
 const PAGE: u64 = 30;
 /// Synthetic history per channel; older pages end here.
 const HISTORY: u64 = 90;
+/// Messages kept for edits and reactions; the store restarts past this.
+const MAX_STORED: usize = 20_000;
 
 pub struct Fake {
 	hub: Arc<Hub>,
 	user: User,
 	last_id: Mutex<u64>,
+	messages: Mutex<HashMap<Id, Message>>,
 }
 
 fn snowflake(ms: u64) -> u64 {
@@ -43,6 +49,7 @@ impl Fake {
 			hub,
 			user,
 			last_id: Mutex::new(snowflake(now_ms())),
+			messages: Mutex::default(),
 		})
 	}
 
@@ -51,6 +58,22 @@ impl Fake {
 			generation: GENERATION,
 			event,
 		});
+	}
+
+	fn remember(&self, message: &Message) {
+		let mut messages = self.messages.lock().unwrap_or_else(|poison| poison.into_inner());
+		if messages.len() >= MAX_STORED {
+			messages.clear();
+		}
+		messages.insert(message.id, message.clone());
+	}
+
+	fn stored(&self, id: Id) -> Option<Message> {
+		self.messages
+			.lock()
+			.unwrap_or_else(|poison| poison.into_inner())
+			.get(&id)
+			.cloned()
 	}
 
 	fn next_id(&self) -> Id {
@@ -94,6 +117,7 @@ impl Fake {
 				message.mentions.clear();
 				message.nonce = Some(nonce.clone());
 				message.reply_to = reply.map(|reply| reply.target());
+				self.remember(&message);
 				self.emit(Event::SendResult {
 					nonce,
 					result: Ok(message.clone()),
@@ -116,15 +140,108 @@ impl Fake {
 					(None, Some(_)) => (HISTORY, HISTORY),
 					(None, None) => (HISTORY - PAGE, HISTORY),
 				};
-				let messages = (from..to)
+				let messages: Vec<Message> = (from..to)
 					.map(|index| self.message(history_id(start, index), channel, index))
 					.collect();
+				messages.iter().for_each(|message| self.remember(message));
 				self.emit(Event::History {
 					channel,
 					request,
 					older: before.is_some(),
 					messages,
 				});
+			}
+			Command::Edit {
+				request,
+				channel,
+				message,
+				content,
+			} => {
+				let result = self
+					.stored(message)
+					.ok_or(client_core::auth::Failure::Protocol)
+					.map(|mut updated| {
+						updated.content = content;
+						updated.edited = true;
+						updated.edited_at = Some(i128::from(now_ms()));
+						self.remember(&updated);
+						updated
+					});
+				self.emit(Event::Edited {
+					request,
+					channel,
+					message,
+					result,
+				});
+			}
+			Command::Delete { channel, message } => {
+				self.emit(Event::Delete { channel, id: message });
+			}
+			Command::Pin {
+				request,
+				channel,
+				message,
+				pinned,
+			} => self.emit(Event::Pinned {
+				request,
+				channel,
+				message,
+				pinned,
+				result: Ok(()),
+			}),
+			Command::Reactions(command) => {
+				use client_core::reactions::{Command as R, Event as E};
+				self.emit(Event::Reactions(match command {
+					R::Read {
+						channel,
+						message,
+						request,
+					} => E::Read {
+						channel,
+						message,
+						request,
+						result: Ok(self
+							.stored(message)
+							.and_then(|message| message.reactions)
+							.unwrap_or_default()),
+					},
+					R::Set {
+						channel,
+						message,
+						emoji,
+						add,
+						request,
+					} => {
+						self.emit(Event::Reactions(E::Written {
+							channel,
+							message,
+							request,
+							result: Ok(()),
+						}));
+						// What the gateway would echo back for this account's own reaction.
+						E::Delta {
+							channel,
+							message,
+							user: self.user.id,
+							emoji,
+							add,
+							burst: false,
+						}
+					}
+					R::Users {
+						channel,
+						message,
+						emoji,
+						request,
+						..
+					} => E::Users {
+						channel,
+						message,
+						emoji,
+						request,
+						result: Ok(vec![self.user.clone()]),
+					},
+				}));
 			}
 			// Accepted without a visible effect in fake mode.
 			_ => {}

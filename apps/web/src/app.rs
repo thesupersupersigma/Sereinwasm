@@ -52,7 +52,7 @@ impl eframe::App for WebApp {
 				return;
 			}
 			let commands = self.frame(ui);
-			self.link.dispatch(commands);
+			self.link.dispatch(&mut self.state, commands);
 			if status != Status::Live {
 				reconnecting_badge(ui.ctx());
 			}

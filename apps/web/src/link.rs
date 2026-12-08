@@ -11,6 +11,8 @@ use web_time::{Duration, Instant};
 /// Name of the `<meta>` carrying the WebSocket path; the build randomizer rewrites both.
 pub const WS_META: &str = "swasm-ws";
 const MAX_BACKOFF: Duration = Duration::from_secs(30);
+/// Shown when a voice control is used; voice gets its own browser transport later.
+pub const VOICE_UNAVAILABLE: &str = "Voice isn't available in the browser yet";
 /// Frames applied per UI frame, so a large snapshot does not stall input for long.
 const FRAMES_PER_UPDATE: usize = 64;
 
@@ -206,11 +208,18 @@ impl Link {
 
 	/// Forwards the UI's commands to the bridge, exactly as the desktop app hands them to
 	/// its connection.
-	pub fn dispatch(&mut self, commands: Vec<Command>) {
-		if self.status != Status::Live {
-			return;
-		}
+	pub fn dispatch(&mut self, state: &mut State, commands: Vec<Command>) {
 		for command in commands {
+			// Voice is postponed: the bridge must not join a call the browser cannot hear.
+			if matches!(command, Command::Voice(_)) {
+				state.command_rejected(command);
+				state.status = VOICE_UNAVAILABLE;
+				continue;
+			}
+			if self.status != Status::Live {
+				state.command_rejected(command);
+				continue;
+			}
 			let request_id = self.next_request;
 			self.next_request += 1;
 			self.send(&ClientMessage::Action(Action {

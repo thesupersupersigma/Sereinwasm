@@ -1,0 +1,40 @@
+# Sereinwasm: feature status in the browser
+
+How each Serein feature behaves in the web client (`apps/web`) talking to the bridge (`apps/bridge`).
+
+Legend:
+- **works (fake)**: verified end to end against `bridge --fake` (synthetic data).
+- **wired**: the browser sends the same `client_core::Command` the desktop app sends, and the bridge hands it to
+  desktop Serein's own `Connection`. Expected to work with a real session, but never run against Discord from a
+  cloud session (no token there). Fake mode accepts the command without a visible effect.
+- **not yet**: needs browser-specific work in a later Phase 5 step.
+- **desktop only**: depends on the local machine; the web client does not offer it.
+- **postponed**: voice and video, which get their own prompt.
+
+Last updated: 2026-12-08 (Phase 5 in progress).
+
+| Area | Feature | Status |
+|---|---|---|
+| Session | Snapshot on connect, live events, several tabs at once | works (fake) |
+| Session | Reconnect with backoff, "Reconnecting…" badge, fresh snapshot after reconnect | works (fake) |
+| Reading | Servers, channels, DMs in the sidebar | works (fake) |
+| Reading | Channel history and paging older messages | works (fake) |
+| Reading | Threads, forums, archives, pins, search | wired |
+| Reading | Unread/read state, mark read | wired |
+| Writing | Send, reply | works (fake) |
+| Writing | Edit, delete, pin | works (fake) |
+| Writing | Reactions (add/remove, who reacted) | works (fake) |
+| Writing | Typing indicators | wired (fake mode sends none) |
+| Writing | Mentions, emoji picker, stickers, GIFs, polls, slash commands, forwarding | wired |
+| Attachments | Uploading files (`<input type=file>` → bridge) | not yet |
+| Media | Avatars, images, attachment downloads through a bridge proxy (Discord CDN only) | not yet: images show placeholders |
+| Browser | Clipboard (Clipboard API) | not yet |
+| Browser | Notifications (Web Notifications API) | not yet |
+| Browser | Settings persistence (`localStorage` for UI prefs) | not yet: settings reset on reload |
+| Account | Profiles, server settings view, friends, invites | wired |
+| Desktop | System tray, global hotkeys, game activity detection, native file dialogs, auto-update, window controls | desktop only (not offered; no crash) |
+| Desktop | Extensions (wasmi plugins) | not yet decided (brainstorm 2.3) |
+| Voice | Joining calls, screen share, camera | postponed: voice controls show "Voice isn't available in the browser yet"; the bridge also refuses voice commands |
+
+Known gaps in the bridge itself: the session cache is in memory only (no `local-store` SQLite yet), and the real
+Discord path has only been compiled and unit-tested, never run.
