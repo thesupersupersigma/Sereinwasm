@@ -62,6 +62,8 @@ impl WebApp {
 
 	/// One frame of the interface; returns what the user asked the client to do.
 	pub fn frame(&mut self, ui: &mut egui::Ui) -> Vec<client_core::Command> {
+		// As desktop does every frame: zoom follows the browser, GIF playback follows settings.
+		self.messaging.sync_reading_zoom(ui.ctx());
 		self.messaging.show(ui, &mut self.state)
 	}
 }

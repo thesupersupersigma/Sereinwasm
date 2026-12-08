@@ -25,6 +25,9 @@ pub struct WebPreferences {
 	expanded_folders: Vec<u64>,
 	cosmetics: model::CosmeticPreferences,
 	time_format: model::TimeFormat,
+	/// Zoom, sidebar width, member lists, compact mode, GIF playback (desktop's
+	/// `reading_settings.rs`).
+	reading: model::ReadingPreferences,
 	/// "system", "light" or "dark".
 	theme: String,
 	/// Colour preset key (`ui::design::Variant::key`); unknown keys fall back to the default.
@@ -58,6 +61,7 @@ impl WebPreferences {
 			expanded_folders: ui.expanded_folders.clone(),
 			cosmetics: ui.cosmetics,
 			time_format: ui.time_format,
+			reading: ui.reading_preferences,
 		}
 	}
 
@@ -88,6 +92,7 @@ impl WebPreferences {
 		ui.cosmetics = self.cosmetics;
 		ui.time_format = self.time_format;
 		ui::local_time::set_format(ui.time_format, ui.language);
+		ui.apply_reading_preferences(ctx, self.reading);
 	}
 
 	pub fn is_valid(&self) -> bool {
@@ -102,6 +107,7 @@ impl WebPreferences {
 			&& self.text_sizes.is_valid()
 			&& self.theme.len() <= 16
 			&& self.variant.len() <= 64
+			&& self.reading.is_valid()
 	}
 
 	/// Saved JSON laid over `defaults` field by field, so a value from an older or newer

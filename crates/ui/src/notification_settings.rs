@@ -251,6 +251,10 @@ impl MessagingUi {
 			}
 		});
 		self.settings.notifications.heading(ui, Tab::Sounds);
+		// The browser build shows alerts without playing these sounds.
+		if cfg!(target_arch = "wasm32") {
+			design::hint(ui, &crate::i18n::translate("web-desktop-only"));
+		}
 		design::card(ui, |ui| {
 			design::slider_row(
 				ui,
