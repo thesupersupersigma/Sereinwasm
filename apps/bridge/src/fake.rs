@@ -72,7 +72,7 @@ impl Fake {
 		message.channel = channel;
 		message.attachments.clear();
 		message.embeds.clear();
-		message.reactions = None;
+		message.reactions = Some(Vec::new());
 		message
 	}
 

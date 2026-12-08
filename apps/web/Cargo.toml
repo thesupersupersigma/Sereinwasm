@@ -6,7 +6,7 @@ license.workspace = true
 publish = false
 
 [features]
-default = ["demo"]
+default = []
 # Synthetic servers, channels and messages from `test-support`; no network.
 demo = ["ui/demo", "dep:test-support"]
 
@@ -24,10 +24,11 @@ eframe = { workspace = true }
 wgpu = { version = "30", default-features = false, features = ["webgl", "wgsl"] }
 wasm-bindgen = "0.2.130"
 wasm-bindgen-futures = "0.4"
-web-sys = { version = "0.3", features = ["Window", "Document", "HtmlCanvasElement", "Element"] }
+web-sys = { version = "0.3", features = ["Window", "Document", "HtmlCanvasElement", "Element", "Location", "WebSocket", "MessageEvent", "CloseEvent", "BinaryType", "HtmlMetaElement"] }
 log = "0.4"
 # Browser randomness for every crate that asks getrandom (fingerprint UUIDs, hashing).
 getrandom = { workspace = true, features = ["wasm_js"] }
+web-time.workspace = true
 # OffsetDateTime::now_utc and the local UTC offset through JS Date instead of std.
 time = { workspace = true, features = ["wasm-bindgen"] }
 

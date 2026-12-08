@@ -37,4 +37,12 @@
   Run locally: `SWASM_INSECURE_DEV=1 SWASM_DIST=apps/web/dist cargo run -p bridge -- --fake` (port 8080).
 - Not done in Phase 3: local-store/SQLite persistence on the bridge (cache is in memory only); uploads; the real
   Discord path has never run (no token in cloud sessions).
-- Next: Phase 4 (wire `apps/web` to the bridge).
+- Phase 4 done (2026-12-08). `apps/web` default build talks to the bridge (`src/link.rs`): WS URL = same origin +
+  path from `<meta name="swasm-ws">` (default `/ws`); Hello → Snapshot (replaces `State`, generation from the
+  snapshot) → Events; every UI `Command` goes out as an `Action`; reconnect backoff 1 s → 30 s with a
+  "Reconnecting…" badge. `--features demo` keeps the offline Phase 1 build. User-facing strings in `apps/web` are
+  plain English (not Fluent) for now. E2E: `docs/screenshots/web-bridge-fake.png` (open server at (32,117), channel
+  at (160,142), composer at (640,769) in a 1280×800 viewport).
+- Next: Phase 5 (port the app layer feature by feature). Start with `docs/web-feature-status.md` and the fake
+  bridge answering more commands (desktop's fixture synthesizer is in `Desktop::command`, `apps/desktop/src/main.rs`
+  ~line 4160, when `state.demo`/`fixture_only`; consider moving that into a shared place for the fake bridge).
