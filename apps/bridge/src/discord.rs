@@ -97,8 +97,8 @@ impl Discord {
 		report: impl Fn(UploadState) + Send + 'static,
 	) -> Result<(), String> {
 		use discord_api::upload::{Source, Status};
-		if !matches!(command, Command::Send { .. }) {
-			return Err("Only messages can carry files from the browser".into());
+		if !matches!(command, Command::Send { .. } | Command::CreatePost { .. }) {
+			return Err("Only messages and forum posts can carry files from the browser".into());
 		}
 		let uploads = self.uploads.clone();
 		tokio::spawn(async move {

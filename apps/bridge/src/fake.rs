@@ -127,8 +127,8 @@ impl Fake {
 		command: Command,
 		files: &[bridge_protocol::UploadFile],
 	) -> Result<(), String> {
-		if !matches!(command, Command::Send { .. }) {
-			return Err("Only messages can carry files from the browser".into());
+		if !matches!(command, Command::Send { .. } | Command::CreatePost { .. }) {
+			return Err("Only messages and forum posts can carry files from the browser".into());
 		}
 		let attachments = files
 			.iter()
@@ -144,7 +144,64 @@ impl Fake {
 				waveform: Vec::new(),
 			})
 			.collect();
+		if matches!(command, Command::CreatePost { .. }) {
+			return self.post(command, attachments);
+		}
 		self.send(command, attachments)
+	}
+
+	/// A new forum post: the thread, then its starter message carrying the files.
+	fn post(&self, command: Command, attachments: Vec<model::Attachment>) -> Result<(), String> {
+		let Command::CreatePost {
+			parent,
+			guild,
+			title,
+			content,
+			tags,
+			request,
+			..
+		} = command
+		else {
+			return Err("not a forum post".into());
+		};
+		let thread = model::Channel {
+			user_limit: None,
+			bitrate: None,
+			slowmode: 0,
+			id: self.next_id(),
+			guild: Some(guild),
+			parent_id: Some(parent),
+			position: 0,
+			name: title,
+			icon: None,
+			kind: 11,
+			recipients: vec![],
+			last_message: None,
+			member_list_id: None,
+			tags: (!tags.is_empty()).then(|| {
+				Box::new(model::forum::Tags {
+					applied: tags,
+					..Default::default()
+				})
+			}),
+			message_count: Some(0),
+		};
+		let mut starter = self.message(thread.id, thread.id, 0);
+		starter.author = self.user.clone();
+		starter.author_nick = None;
+		starter.author_roles.clear();
+		starter.content = content;
+		starter.mentions.clear();
+		starter.attachments = attachments;
+		starter.nonce = None;
+		self.remember(&starter);
+		self.emit(Event::PostCreated {
+			parent,
+			request,
+			result: Ok(thread),
+		});
+		self.emit(Event::Message(starter));
+		Ok(())
 	}
 
 	fn send(&self, command: Command, attachments: Vec<model::Attachment>) -> Result<(), String> {
@@ -194,6 +251,7 @@ impl Fake {
 	pub fn execute(&self, command: Command) -> Result<(), String> {
 		match command {
 			command @ Command::Send { .. } => return self.send(command, Vec::new()),
+			command @ Command::CreatePost { .. } => return self.post(command, Vec::new()),
 			Command::History {
 				channel,
 				before,
@@ -364,5 +422,48 @@ mod tests {
 		let notification = state.take_notification().expect("a notification");
 		assert_eq!(notification.channel, DIRECT);
 		assert!(state.take_notification().is_none());
+	}
+
+	#[test]
+	fn forum_post_with_files_creates_the_thread_and_its_starter() {
+		let hub = Hub::new();
+		let fake = Fake::start(hub.clone());
+		let file = |name: &str| bridge_protocol::UploadFile {
+			name: name.into(),
+			size: 3,
+			spoiler: false,
+		};
+		fake.send_files(
+			Command::CreatePost {
+				parent: Id(26),
+				guild: Id(1),
+				title: "With files".into(),
+				content: "starter".into(),
+				tags: Vec::new(),
+				attachments: vec!["a.txt".into()],
+				request: 7,
+			},
+			&[file("a.txt")],
+		)
+		.unwrap();
+		let (snapshot, _) = hub.join();
+		let Ok(ServerMessage::Snapshot(snapshot)) = decode::<ServerMessage>(&snapshot) else {
+			panic!("snapshot");
+		};
+		let thread = snapshot
+			.events
+			.iter()
+			.find_map(|event| match event {
+				Event::PostCreated {
+					parent: Id(26),
+					request: 7,
+					result: Ok(thread),
+				} => Some(thread.id),
+				_ => None,
+			})
+			.expect("the post");
+		assert!(snapshot.events.iter().any(|event| matches!(event,
+			Event::Message(message) if message.channel == thread
+				&& message.attachments.iter().any(|file| file.filename == "a.txt"))));
 	}
 }

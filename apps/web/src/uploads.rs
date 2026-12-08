@@ -36,9 +36,29 @@ impl InFlight {
 	/// Puts the caption, reply and pending row back for a retry, as desktop does.
 	fn return_unsent(self, state: &mut State) -> bool {
 		match bridge_protocol::decode::<ClientMessage>(&self.action) {
-			Ok(ClientMessage::Action(action)) => state.return_unsent(action.command, NOT_SENT),
+			Ok(ClientMessage::Action(action)) => post_failed(action.command, state)
+				.unwrap_or_else(|command| state.return_unsent(command, NOT_SENT)),
 			_ => false,
 		}
+	}
+}
+
+/// A forum post whose files did not go out fails like desktop's; other commands come back.
+fn post_failed(command: Command, state: &mut State) -> Result<bool, Command> {
+	match command {
+		Command::CreatePost {
+			parent, request, ..
+		} => {
+			state.apply_post(
+				parent,
+				request,
+				Err(client_core::auth::Failure::ProtocolAt(
+					"Post not created; reconnect and reselect the attachment",
+				)),
+			);
+			Ok(true)
+		}
+		command => Err(command),
 	}
 }
 
@@ -185,29 +205,34 @@ impl Uploads {
 	) -> Vec<Command> {
 		let mut rest = Vec::with_capacity(commands.len());
 		for command in commands {
-			let with_files = matches!(&command, Command::Send { nonce, .. }
-				if state.pending.iter().any(|p| p.nonce == *nonce && !p.attachments.is_empty()));
-			if let Command::CreatePost { attachments, .. } = &command
-				&& !attachments.is_empty()
-			{
-				state.command_rejected(command);
-				state.status = "Forum posts with files aren't available in the browser yet";
-				continue;
-			}
-			if !with_files {
+			// A message or a new forum post with files takes the staged-upload path, as on desktop.
+			let target = match &command {
+				Command::Send { channel, nonce, .. }
+					if state.pending.iter().any(|pending| {
+						pending.nonce == *nonce && !pending.attachments.is_empty()
+					}) =>
+				{
+					Some((*channel, state.can_attach(*channel)))
+				}
+				Command::CreatePost {
+					parent,
+					attachments,
+					..
+				} if !attachments.is_empty() => Some((*parent, state.can_attach_post(*parent))),
+				_ => None,
+			};
+			let Some((channel, allowed)) = target else {
 				rest.push(command);
 				continue;
-			}
-			let channel = match &command {
-				Command::Send { channel, .. } => *channel,
-				_ => unreachable!("matched above"),
 			};
 			let socket = link.socket().filter(|_| link.status() == Status::Live);
-			let ready = !self.staged.is_empty()
-				&& self.scope == Some((state.generation, channel))
-				&& state.can_attach(channel);
+			let ready = allowed
+				&& !self.staged.is_empty()
+				&& self.scope == Some((state.generation, channel));
 			let (Some(socket), true) = (socket, ready) else {
-				state.return_unsent(command, NOT_SENT);
+				if let Err(command) = post_failed(command, state) {
+					state.return_unsent(command, NOT_SENT);
+				}
 				continue;
 			};
 			let files = std::mem::take(&mut self.staged);
