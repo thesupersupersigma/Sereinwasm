@@ -9,6 +9,9 @@ pub struct WebApp {
 	state: State,
 	#[cfg(all(target_arch = "wasm32", not(feature = "demo")))]
 	link: crate::link::Link,
+	/// A channel named by the page's `#/channels/..` hash, opened once the session has it.
+	#[cfg(all(target_arch = "wasm32", not(feature = "demo")))]
+	pending_route: Option<model::Id>,
 }
 
 impl WebApp {
@@ -20,6 +23,8 @@ impl WebApp {
 			state: initial_state(),
 			#[cfg(all(target_arch = "wasm32", not(feature = "demo")))]
 			link: crate::link::Link::new(ctx),
+			#[cfg(all(target_arch = "wasm32", not(feature = "demo")))]
+			pending_route: crate::route::parse(&crate::route::browser::current()),
 		}
 	}
 
@@ -51,8 +56,14 @@ impl eframe::App for WebApp {
 				connecting_screen(ui, status, self.link.notice.as_deref());
 				return;
 			}
-			let commands = self.frame(ui);
+			let mut commands = self.open_pending_route(status);
+			commands.extend(self.frame(ui));
 			self.link.dispatch(&mut self.state, commands);
+			if self.pending_route.is_none()
+				&& let Some(hash) = crate::route::hash_for(&self.state)
+			{
+				crate::route::browser::replace(&hash);
+			}
 			if status != Status::Live {
 				reconnecting_badge(ui.ctx());
 			}
@@ -61,6 +72,25 @@ impl eframe::App for WebApp {
 		{
 			let _commands = self.frame(ui);
 		}
+	}
+}
+
+#[cfg(all(target_arch = "wasm32", not(feature = "demo")))]
+impl WebApp {
+	/// Opens the deep-linked channel as soon as the live session knows it. A link to a channel
+	/// the session never shows is dropped when the session is live and has its channel list.
+	fn open_pending_route(&mut self, status: crate::link::Status) -> Vec<client_core::Command> {
+		let Some(channel) = self.pending_route else {
+			return Vec::new();
+		};
+		if status != crate::link::Status::Live || self.state.channels.is_empty() {
+			return Vec::new();
+		}
+		self.pending_route = None;
+		if self.state.channel(channel).is_none() {
+			return Vec::new();
+		}
+		self.state.select(channel).into_iter().collect()
 	}
 }
 

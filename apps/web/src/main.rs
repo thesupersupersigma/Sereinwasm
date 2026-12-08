@@ -4,6 +4,7 @@
 mod app;
 #[cfg(all(target_arch = "wasm32", not(feature = "demo")))]
 mod link;
+mod route;
 
 #[cfg(target_arch = "wasm32")]
 fn main() {

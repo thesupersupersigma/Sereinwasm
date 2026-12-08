@@ -24,7 +24,7 @@ eframe = { workspace = true }
 wgpu = { version = "30", default-features = false, features = ["webgl", "wgsl"] }
 wasm-bindgen = "0.2.130"
 wasm-bindgen-futures = "0.4"
-web-sys = { version = "0.3", features = ["Window", "Document", "HtmlCanvasElement", "Element", "Location", "WebSocket", "MessageEvent", "CloseEvent", "BinaryType", "HtmlMetaElement"] }
+web-sys = { version = "0.3", features = ["Window", "Document", "HtmlCanvasElement", "Element", "Location", "WebSocket", "MessageEvent", "CloseEvent", "BinaryType", "HtmlMetaElement", "History"] }
 log = "0.4"
 # Browser randomness for every crate that asks getrandom (fingerprint UUIDs, hashing).
 getrandom = { workspace = true, features = ["wasm_js"] }
