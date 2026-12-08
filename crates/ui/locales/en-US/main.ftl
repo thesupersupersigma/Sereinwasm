@@ -5397,3 +5397,4 @@ timeline-folded-messages-hide =
         [one] Hide message
        *[other] Hide messages
     }
+web-desktop-only = This needs the Serein desktop app; it isn't available in the browser.

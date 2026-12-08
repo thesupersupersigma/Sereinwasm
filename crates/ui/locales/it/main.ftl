@@ -5324,3 +5324,4 @@ timeline-folded-messages-hide =
         [one] Nascondi messaggio
        *[other] Nascondi messaggi
     }
+web-desktop-only = Serve l'app desktop di Serein; non è disponibile nel browser.

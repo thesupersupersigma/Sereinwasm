@@ -540,6 +540,10 @@ impl MessagingUi {
 									Page::Notifications => {
 										self.notification_settings(ui, state.demo)
 									}
+									// Game detection needs the local machine.
+									Page::Activity if cfg!(target_arch = "wasm32") => {
+										desktop_only(ui);
+									}
 									Page::Activity => self.activity_settings(ui, state),
 									Page::Voice => self.voice_settings_content(
 										ui,
@@ -548,6 +552,10 @@ impl MessagingUi {
 										false,
 									),
 									Page::Storage => self.storage_page(ui, state),
+									// The browser build updates with the bridge's deploy.
+									Page::Updates if cfg!(target_arch = "wasm32") => {
+										desktop_only(ui);
+									}
 									Page::Updates => self.update_settings(ui, state.demo),
 									Page::Keybinds => crate::keybinds::show(
 										ui,
@@ -555,6 +563,12 @@ impl MessagingUi {
 										&mut self.keybind_capture,
 										self.global_keybind_status,
 									),
+									// The extension host runs native plugins (brainstorm 2.3).
+									Page::Extensions | Page::Themes
+										if cfg!(target_arch = "wasm32") =>
+									{
+										desktop_only(ui);
+									}
 									Page::Extensions | Page::Themes => {
 										self.extensions
 											.select_themes(self.settings.page == Page::Themes);
@@ -1019,6 +1033,12 @@ impl MessagingUi {
 
 	fn general_settings(&mut self, ui: &mut egui::Ui, _demo: bool, signed_out: bool) {
 		let language = self.language;
+		// Startup, window and graphics choices belong to the native app; the browser owns these.
+		if cfg!(target_arch = "wasm32") {
+			design::card(ui, |ui| desktop_only(ui));
+			self.setup_again(ui, signed_out);
+			return;
+		}
 		let title = language.text("general-startup");
 		design::group(ui, &title, |ui| self.startup_switches(ui));
 		let title = language.text("general-window");
@@ -1090,6 +1110,10 @@ impl MessagingUi {
 				&mut self.steady_refresh_rate,
 			);
 		});
+		self.setup_again(ui, signed_out);
+	}
+
+	fn setup_again(&mut self, ui: &mut egui::Ui, signed_out: bool) {
 		// The setup walkthrough runs inside the signed-in app.
 		if !signed_out {
 			design::card(ui, |ui| {
@@ -1120,7 +1144,10 @@ impl MessagingUi {
 		));
 		theme_preference_cards(ui);
 		self.colour_preset_settings(ui);
-		self.custom_font.show(ui);
+		// Fonts are imported from the local machine.
+		if !cfg!(target_arch = "wasm32") {
+			self.custom_font.show(ui);
+		}
 		design::group(ui, "settings-text-sizes", |ui| {
 			for (index, (label, size)) in [
 				("settings-text-size-chat", &mut self.text_sizes.chat),
@@ -2023,4 +2050,9 @@ mod keybind_tests {
 			}
 		}
 	}
+}
+
+/// The browser build's note for a page or group that only the desktop app offers.
+fn desktop_only(ui: &mut egui::Ui) {
+	design::hint(ui, &crate::i18n::translate("web-desktop-only"));
 }

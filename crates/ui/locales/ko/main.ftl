@@ -5339,3 +5339,4 @@ timeline-folded-ignored-messages = 무시한 메시지 { $count }개
 timeline-folded-messages-show = 메시지 보기
 # Context: folded_messages
 timeline-folded-messages-hide = 메시지 숨기기
+web-desktop-only = Serein 데스크톱 앱이 필요합니다. 브라우저에서는 사용할 수 없습니다.

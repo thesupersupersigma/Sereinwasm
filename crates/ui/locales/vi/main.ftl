@@ -5375,3 +5375,4 @@ timeline-folded-ignored-messages = { $count } tin nhắn bị bỏ qua
 timeline-folded-messages-show = Hiện tin nhắn
 # Context: folded_messages
 timeline-folded-messages-hide = Ẩn tin nhắn
+web-desktop-only = Tính năng này cần ứng dụng Serein trên máy tính; không có trong trình duyệt.

@@ -5302,3 +5302,4 @@ timeline-folded-messages-hide =
         [one] Mesajı gizle
        *[other] Mesajları gizle
     }
+web-desktop-only = Bu, Serein masaüstü uygulamasını gerektirir; tarayıcıda kullanılamaz.

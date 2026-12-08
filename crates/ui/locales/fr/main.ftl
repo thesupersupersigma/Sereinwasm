@@ -5324,3 +5324,4 @@ timeline-folded-messages-hide =
         [one] Masquer le message
        *[other] Masquer les messages
     }
+web-desktop-only = Cela nécessite l'application de bureau Serein ; ce n'est pas disponible dans le navigateur.

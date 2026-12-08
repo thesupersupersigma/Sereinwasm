@@ -5324,3 +5324,4 @@ timeline-folded-messages-hide =
         [one] Nachricht ausblenden
        *[other] Nachrichten ausblenden
     }
+web-desktop-only = Dafür braucht es die Serein-Desktop-App; im Browser ist das nicht verfügbar.

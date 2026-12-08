@@ -1,9 +1,6 @@
 //! The browser app: owns the client state and draws `ui::MessagingUi` every frame.
 use client_core::State;
 
-/// Element id of the `<canvas>` in `index.html`; the build randomizer rewrites both.
-pub const CANVAS_ID: &str = "swasm_canvas";
-
 pub struct WebApp {
 	messaging: ui::MessagingUi,
 	state: State,

@@ -5345,3 +5345,4 @@ timeline-folded-messages-hide =
         [one] Ukryj wiadomość
        *[other] Ukryj wiadomości
     }
+web-desktop-only = To wymaga aplikacji Serein na komputer; w przeglądarce jest niedostępne.

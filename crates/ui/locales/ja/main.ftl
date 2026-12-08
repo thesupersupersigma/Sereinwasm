@@ -5303,3 +5303,4 @@ native-login-about-risk = Sereinのような非公式クライアントの利用
 native-login-about-storage = メッセージや下書きはこのデバイスにキャッシュされます。ログイン情報はOSの資格情報ストアに保存されます。
 native-login-web-detail = Discordのログインページを一時ウィンドウで開きます。セキュリティキーやパスキーを利用する場合に必要です。
 native-login-web-open = Discordのログインページを開く
+web-desktop-only = これには Serein のデスクトップアプリが必要です。ブラウザーでは利用できません。

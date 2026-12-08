@@ -5347,3 +5347,4 @@ timeline-folded-messages-hide =
         [one] Skrýt zprávu
        *[other] Skrýt zprávy
     }
+web-desktop-only = Tohle vyžaduje desktopovou aplikaci Serein; v prohlížeči to není k dispozici.

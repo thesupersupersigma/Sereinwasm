@@ -25,8 +25,11 @@ fn main() {
 		let document = web_sys::window()
 			.and_then(|window| window.document())
 			.expect("a browser document");
+		// The page's only canvas: its id is renamed per build (tools/swasm-randomize).
 		let canvas = document
-			.get_element_by_id(app::CANVAS_ID)
+			.query_selector("canvas")
+			.ok()
+			.flatten()
 			.expect("the app canvas")
 			.dyn_into::<web_sys::HtmlCanvasElement>()
 			.expect("the app canvas is a <canvas>");

@@ -5331,3 +5331,4 @@ timeline-folded-ignored-messages = { $count } 条已忽略的消息
 timeline-folded-messages-show = 显示消息
 # Context: folded_messages
 timeline-folded-messages-hide = 隐藏消息
+web-desktop-only = 这需要 Serein 桌面应用；在浏览器中不可用。

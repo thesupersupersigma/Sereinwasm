@@ -5364,3 +5364,4 @@ timeline-folded-messages-hide =
         [one] Скрыть сообщение
        *[other] Скрыть сообщения
     }
+web-desktop-only = Для этого нужно настольное приложение Serein; в браузере это недоступно.
