@@ -1,5 +1,5 @@
 [workspace]
-members = ["apps/desktop", "apps/web", "crates/*", "tools/*"]
+members = ["apps/desktop", "apps/web", "apps/bridge", "crates/*", "tools/*"]
 default-members = ["apps/desktop"]
 resolver = "3"
 
@@ -75,6 +75,13 @@ debug = "line-tables-only"
 # Line tables keep file and line numbers in backtraces, halve the debug and test build size and
 # cut their build time by about a third. For local variables in a debugger, set
 # CARGO_PROFILE_DEV_DEBUG=full.
+# The bridge tests generate RSA keys; unoptimized big-integer math takes minutes.
+[profile.dev.package.num-bigint-dig]
+opt-level = 3
+
+[profile.dev.package.rsa]
+opt-level = 3
+
 [profile.dev]
 debug = "line-tables-only"
 

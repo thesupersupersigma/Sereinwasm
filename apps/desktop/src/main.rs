@@ -75,6 +75,8 @@ use client_core::{
 };
 use eframe::egui;
 use model::Delivery;
+/// The idle source `connection.rs` samples (the bridge, which also compiles it, has none).
+pub(crate) use platform::idle::system_idle;
 use std::{sync::Arc, time::Duration};
 use zeroize::Zeroizing;
 

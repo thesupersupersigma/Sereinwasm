@@ -26,4 +26,15 @@
   A `Snapshot` is a list of events the browser applies to a fresh `State` (no serde on `State` itself).
   Gotchas: never use `#[serde(flatten)]` on these types (serde buffering can't hold i128); `&'static str` fields
   need the `auth::Label` alias plus `with`, or serde treats them as borrowed.
-- Next: Phase 3 (`apps/bridge`).
+- Phase 3 done (2026-12-08). `apps/bridge` (package `bridge`): axum 0.8 server; `/healthz` open; web build
+  (`SWASM_DIST`, default `dist`) and WebSocket behind Cloudflare Access JWT (`access.rs`, jsonwebtoken RS256,
+  cached JWKS, refresh on unknown kid at most every 30 s). WS path `/ws` unless `dist/swasm-build.json` has `ws_path`.
+  The real session reuses desktop's `apps/desktop/src/connection.rs` + `spotify.rs` via `#[path]`, with root-level
+  shims in `apps/bridge/src/main.rs` for `game_activity`, `uploads`, `system_idle`; upstream edits were only
+  `use eframe::egui` → `egui` and `platform::idle::system_idle` → `crate::system_idle`. `hub.rs` keeps the snapshot
+  (latest Startup/Ready + bounded log, 64 MiB / 200k events) and broadcasts deltas. Fake mode answers `Send`
+  (SendResult + Message) and `History` (synthetic pages); other commands are accepted silently.
+  Run locally: `SWASM_INSECURE_DEV=1 SWASM_DIST=apps/web/dist cargo run -p bridge -- --fake` (port 8080).
+- Not done in Phase 3: local-store/SQLite persistence on the bridge (cache is in memory only); uploads; the real
+  Discord path has never run (no token in cloud sessions).
+- Next: Phase 4 (wire `apps/web` to the bridge).

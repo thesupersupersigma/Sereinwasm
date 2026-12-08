@@ -3,7 +3,6 @@ use client_core::{
 	auth::{ExpirySlot, Failure, SessionSecret},
 };
 use discord_api::DiscordApi;
-use eframe::egui;
 use std::{
 	collections::BTreeMap,
 	sync::{
@@ -401,7 +400,7 @@ impl Connection {
 					let Some(user)=identified(identity).await else {return;};
 					crate::spotify::run(api,user.id,presence,spotify_send,wake).await
 				}}));
-				let _idle_task=AbortTask(tokio::spawn(run_auto_idle(auto_idle_receive,afk,wake.clone(),platform::idle::system_idle)));
+				let _idle_task=AbortTask(tokio::spawn(run_auto_idle(auto_idle_receive,afk,wake.clone(),crate::system_idle)));
                 let (recipient_scope,mut recipient_scope_changed)=watch::channel(0u64);
                 let recipient_call=Arc::new(Mutex::new(RecipientCalls::default()));
                 let gateway_recipient_call=recipient_call.clone();
@@ -3067,7 +3066,7 @@ mod tests {
 
 	#[test]
 	fn typing_burst_cannot_consume_reliable_message_slots() {
-		let ctx = eframe::egui::Context::default();
+		let ctx = egui::Context::default();
 		let (send, mut events) = super::reliable_events(ctx.clone());
 		let (typing_send, mut typing) = tokio::sync::mpsc::channel(8);
 		for user in 1..=100 {

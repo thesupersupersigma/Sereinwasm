@@ -211,13 +211,13 @@ checks builds before every commit and Coolify builds on deploy.
 | 0 | Bootstrap fork (master branch, remove upstream agent files/CI, client-core feature) | ☑ |
 | 1 | Web shell with demo data (trunk, eframe web) | ☑ |
 | 2 | `crates/bridge-protocol` | ☑ |
-| 3 | `apps/bridge` (fake mode, CF Access JWT, real session) | ☐ |
+| 3 | `apps/bridge` (fake mode, CF Access JWT, real session) | ☑ |
 | 4 | Web app ↔ bridge end to end (fake mode) | ☐ |
 | 5 | Port app layer for text use | ☐ |
 | 6 | Build-time name randomization | ☐ |
 | 7 | Dockerfile + `docs/deploy.md` | ☐ |
 | 8 | Final check | ☐ |
-| **Total** | | **3 of 9 phases, 25 %** |
+| **Total** | | **4 of 9 phases, 40 %** |
 
 Next after v1: voice prompt (1.19).
 
@@ -293,7 +293,8 @@ Next after v1: voice prompt (1.19).
 - **2026-12-08 (build)**: Phase 0 done: `master` created from upstream `11dc638`, upstream agent skills, workflows,
   issue/PR templates and release scripts removed, `client-core` transport made opt-in. Phase 1 done: `apps/web` shows
   the demo client in Chromium; browser-side crates now use `web-time` clocks (std clocks panic in wasm32). Phase 2 done: `bridge-protocol` wraps
-  `client-core`'s own `Command`/`Event` (new `serde` features in `model`/`client-core`); snapshots are event lists.
+  `client-core`'s own `Command`/`Event` (new `serde` features in `model`/`client-core`); snapshots are event lists. Phase 3 done: `apps/bridge` runs desktop's own
+  `connection.rs` (compiled in via `#[path]`), Access JWT checks, fake mode; real Discord path compiles but is untested.
 - **2026-12-08**: Switched to a single multi-session master prompt in cloud Claude Code (1.16). Decided hostname
   `swasm.thesupersupersigma.com`, token via env var, voice as a separate later prompt, no CI. Wrote CLAUDE.md,
   AGENTS.md, prompts/_rules.md, prompts/SEREINWASM.md.

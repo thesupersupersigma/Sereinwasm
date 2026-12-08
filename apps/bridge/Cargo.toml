@@ -1,0 +1,38 @@
+[package]
+name = "bridge"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+publish = false
+
+[dependencies]
+bridge-protocol.workspace = true
+client-core = { workspace = true, features = ["transport", "serde"] }
+model.workspace = true
+test-support.workspace = true
+discord-api.workspace = true
+discord-gateway.workspace = true
+discord-protocol.workspace = true
+diagnostics.workspace = true
+extensions.workspace = true
+egui.workspace = true
+# Only for the constants `connection.rs` reads (the idle-timeout default).
+ui.workspace = true
+tokio.workspace = true
+futures-util.workspace = true
+serde.workspace = true
+serde_json.workspace = true
+zeroize.workspace = true
+wreq.workspace = true
+web-time.workspace = true
+axum = { version = "0.8", features = ["ws"] }
+jsonwebtoken = { version = "10", default-features = false, features = ["rust_crypto"] }
+tower-http = { version = "0.7.1", features = ["fs"] }
+
+[lints]
+workspace = true
+
+[dev-dependencies]
+base64 = "0.22"
+rsa = "0.9"
+tokio = { workspace = true, features = ["rt", "macros"] }
