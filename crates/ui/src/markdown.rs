@@ -6645,7 +6645,7 @@ mod tests {
 		] {
 			let mut samples = Vec::new();
 			for run in 0..6 {
-				let start = std::time::Instant::now();
+				let start = web_time::Instant::now();
 				for _ in 0..10_000 {
 					std::hint::black_box(Formatted::parse(std::hint::black_box(source)));
 				}

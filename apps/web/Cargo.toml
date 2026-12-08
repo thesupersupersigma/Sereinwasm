@@ -1,0 +1,34 @@
+[package]
+name = "web"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+publish = false
+
+[features]
+default = ["demo"]
+# Synthetic servers, channels and messages from `test-support`; no network.
+demo = ["ui/demo", "dep:test-support"]
+
+[dependencies]
+ui.workspace = true
+model.workspace = true
+client-core.workspace = true
+test-support = { workspace = true, optional = true }
+egui.workspace = true
+
+[target.'cfg(target_arch = "wasm32")'.dependencies]
+eframe = { workspace = true }
+# WebGL2 backend (widest browser support); WebGPU can be added later.
+wgpu = { version = "30", default-features = false, features = ["webgl", "wgsl"] }
+wasm-bindgen = "0.2.130"
+wasm-bindgen-futures = "0.4"
+web-sys = { version = "0.3", features = ["Window", "Document", "HtmlCanvasElement", "Element"] }
+log = "0.4"
+# Browser randomness for every crate that asks getrandom (fingerprint UUIDs, hashing).
+getrandom = { workspace = true, features = ["wasm_js"] }
+# OffsetDateTime::now_utc and the local UTC offset through JS Date instead of std.
+time = { workspace = true, features = ["wasm-bindgen"] }
+
+[lints]
+workspace = true

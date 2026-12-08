@@ -222,7 +222,7 @@ pub fn activity() -> (bool, bool) {
 struct HeartbeatSession {
 	id: String,
 	started_ms: u64,
-	used: std::time::Instant,
+	used: web_time::Instant,
 }
 static HEARTBEAT_SESSION: std::sync::Mutex<Option<HeartbeatSession>> = std::sync::Mutex::new(None);
 /// How long a heartbeat session outlives the last moment the app was in use.
@@ -235,7 +235,7 @@ const HEARTBEAT_SESSION_IDLE: std::time::Duration = std::time::Duration::from_se
 pub fn heartbeat_session() -> Option<(String, u64)> {
 	let (focused, rtc_connected) = activity();
 	let in_use = focused || rtc_connected;
-	let now = std::time::Instant::now();
+	let now = web_time::Instant::now();
 	let mut slot = HEARTBEAT_SESSION.lock().ok()?;
 	if slot
 		.as_ref()
@@ -252,8 +252,8 @@ pub fn heartbeat_session() -> Option<(String, u64)> {
 			}
 			*slot = Some(HeartbeatSession {
 				id,
-				started_ms: std::time::SystemTime::now()
-					.duration_since(std::time::UNIX_EPOCH)
+				started_ms: web_time::SystemTime::now()
+					.duration_since(web_time::UNIX_EPOCH)
 					.map_or(0, |elapsed| {
 						elapsed.as_millis().min(u64::MAX as u128) as u64
 					}),

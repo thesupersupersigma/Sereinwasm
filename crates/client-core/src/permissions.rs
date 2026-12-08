@@ -696,8 +696,8 @@ impl State {
 			.map(|permissions| permissions & bits == bits)
 	}
 	pub(crate) fn permission_time() -> i64 {
-		std::time::SystemTime::now()
-			.duration_since(std::time::UNIX_EPOCH)
+		web_time::SystemTime::now()
+			.duration_since(web_time::UNIX_EPOCH)
 			.map_or(0, |duration| duration.as_secs().min(i64::MAX as u64) as i64)
 	}
 	pub fn can_view(&self, channel: Id) -> bool {

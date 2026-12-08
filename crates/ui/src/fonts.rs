@@ -1406,10 +1406,10 @@ mod tests {
 		let delay = pass(&mut |ui| show_busy(ui, true));
 		assert_eq!(delay, Duration::ZERO);
 		let _ = pass(&mut |ui| show_busy(ui, true));
-		let deadline = std::time::Instant::now() + Duration::from_secs(10);
+		let deadline = web_time::Instant::now() + Duration::from_secs(10);
 		while !ctx.fonts(|fonts| fonts.definitions().font_data.contains_key("Noto Sans CJK")) {
 			let remaining = deadline
-				.checked_duration_since(std::time::Instant::now())
+				.checked_duration_since(web_time::Instant::now())
 				.expect("bundled CJK fallback worker must install Noto Sans CJK");
 			rx.recv_timeout(remaining)
 				.expect("bundled CJK fallback worker must request repaint");

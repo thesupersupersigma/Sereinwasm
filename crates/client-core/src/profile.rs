@@ -5,10 +5,8 @@ use crate::{
 	preload,
 };
 use model::{Id, UserProfile};
-use std::{
-	collections::VecDeque,
-	time::{Duration, Instant},
-};
+use std::collections::VecDeque;
+use web_time::{Duration, Instant};
 
 /// Recently viewed profiles stay in RAM so reopening a card does not repeat the request.
 pub const CACHE_ENTRIES: usize = 32;

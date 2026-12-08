@@ -41,8 +41,8 @@ impl State {
 				std::iter::once(None).chain((!note.trim().is_empty()).then_some(Some(note)))
 			{
 				self.send_sequence += 1;
-				let epoch = std::time::SystemTime::now()
-					.duration_since(std::time::UNIX_EPOCH)
+				let epoch = web_time::SystemTime::now()
+					.duration_since(web_time::UNIX_EPOCH)
 					.unwrap_or_default()
 					.as_millis();
 				let nonce = crate::fingerprint::nonce(epoch, self.send_sequence);

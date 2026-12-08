@@ -7,10 +7,8 @@
 //! here joins, subscribes, marks read or sends.
 use crate::{Command, State, auth::AuthState, auth::Failure};
 use model::{Channel, Id, Message};
-use std::{
-	collections::VecDeque,
-	time::{Duration, Instant},
-};
+use std::collections::VecDeque;
+use web_time::{Duration, Instant};
 
 /// Cards a session keeps a preview for; the least recently read goes first.
 const MAX_PREVIEWS: usize = 24;

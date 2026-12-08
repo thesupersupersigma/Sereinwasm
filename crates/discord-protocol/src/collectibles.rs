@@ -354,8 +354,8 @@ pub fn decode_effect(bytes: &[u8], sku: Id) -> Result<ProfileEffect, DecodeError
 		.min()
 		.unwrap_or(0);
 	let pick = if choices > 1 {
-		(std::time::SystemTime::now()
-			.duration_since(std::time::UNIX_EPOCH)
+		(web_time::SystemTime::now()
+			.duration_since(web_time::UNIX_EPOCH)
 			.map_or(0, |elapsed| elapsed.subsec_nanos()) as usize)
 			% choices
 	} else {

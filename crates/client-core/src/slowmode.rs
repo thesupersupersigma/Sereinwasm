@@ -3,7 +3,7 @@
 //! `rate_limit_per_user`.
 use crate::State;
 use model::{Id, permissions as p};
-use std::time::{Duration, Instant};
+use web_time::{Duration, Instant};
 
 /// Channels waited on at once; the oldest send makes room beyond it.
 const MAX_COOLDOWNS: usize = 64;

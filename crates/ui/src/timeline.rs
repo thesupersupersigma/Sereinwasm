@@ -5968,7 +5968,7 @@ impl TimelineView {
 		// back to the live edge. They are painted after the scroll area so they sit above the
 		// messages and win the hit-test.
 		let area = output.inner_rect;
-		let now = std::time::Instant::now();
+		let now = web_time::Instant::now();
 		let typing = state
 			.selected
 			.filter(|channel| crate::typing::active(state, *channel, now));

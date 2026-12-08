@@ -27,8 +27,8 @@ fn label_bytes(label: &str) -> bool {
 
 /// Seconds since the Unix epoch; collectibles carry their own expiry.
 pub fn unix_now() -> u64 {
-	std::time::SystemTime::now()
-		.duration_since(std::time::UNIX_EPOCH)
+	web_time::SystemTime::now()
+		.duration_since(web_time::UNIX_EPOCH)
 		.map_or(0, |elapsed| elapsed.as_secs())
 }
 

@@ -1532,7 +1532,7 @@ impl State {
 			&& self
 				.preload
 				.conversations
-				.adopt(channel, request, std::time::Instant::now())
+				.adopt(channel, request, web_time::Instant::now())
 		{
 			// The page this click needs is already on its way.
 			return Apply::Opened(self.call_sync(channel));
@@ -2070,7 +2070,7 @@ impl State {
 			return None;
 		}
 		if self
-			.slowmode_remaining(channel, std::time::Instant::now())
+			.slowmode_remaining(channel, web_time::Instant::now())
 			.is_some()
 		{
 			self.status = "Slowmode is on; wait before sending again";
@@ -2119,8 +2119,8 @@ impl State {
 		}
 		let content = content.to_owned();
 		self.send_sequence += 1;
-		let epoch = std::time::SystemTime::now()
-			.duration_since(std::time::UNIX_EPOCH)
+		let epoch = web_time::SystemTime::now()
+			.duration_since(web_time::UNIX_EPOCH)
 			.unwrap_or_default()
 			.as_millis();
 		let nonce = fingerprint::nonce(epoch, self.send_sequence);
@@ -2846,8 +2846,8 @@ impl State {
 		if let Event::Typing(signal) = &envelope.event {
 			self.observe_typing_at(
 				*signal,
-				std::time::SystemTime::now(),
-				std::time::Instant::now(),
+				web_time::SystemTime::now(),
+				web_time::Instant::now(),
 			);
 			return;
 		}
@@ -5473,7 +5473,7 @@ mod tests {
 			));
 			// A joined server opens once delivered; choosing another server cancels that.
 			state.invite_join.navigate =
-				Some((std::time::Instant::now(), model::JoinedTarget::Guild(Id(2))));
+				Some((web_time::Instant::now(), model::JoinedTarget::Guild(Id(2))));
 			assert!(state.navigate_after_join().is_some());
 			assert_eq!(
 				state
@@ -5484,7 +5484,7 @@ mod tests {
 			);
 			assert!(state.navigate_after_join().is_none());
 			state.invite_join.navigate =
-				Some((std::time::Instant::now(), model::JoinedTarget::Guild(Id(2))));
+				Some((web_time::Instant::now(), model::JoinedTarget::Guild(Id(2))));
 			state.select(Id(11));
 			assert!(state.navigate_after_join().is_none());
 			assert_eq!(state.selected, Some(Id(11)));

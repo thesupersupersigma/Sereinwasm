@@ -2,7 +2,7 @@
 //! beside the wait once this account has sent a message.
 use client_core::State;
 use model::Id;
-use std::time::{Duration, Instant};
+use web_time::{Duration, Instant};
 
 const TEXT_SIZE: f32 = 12.5;
 const CLOCK: f32 = 13.0;

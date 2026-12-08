@@ -2,7 +2,7 @@
 //! preloading.
 use client_core::{Command, State};
 use model::Id;
-use std::time::Instant;
+use web_time::Instant;
 
 #[derive(Default)]
 pub(crate) struct Preload {

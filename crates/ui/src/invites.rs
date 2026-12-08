@@ -785,7 +785,7 @@ mod tests {
 		state.invites.insert(
 			code.clone(),
 			(
-				std::time::Instant::now(),
+				web_time::Instant::now(),
 				Some(Ok(model::InvitePreview {
 					guild: Some(model::Id(999)),
 					about: None,

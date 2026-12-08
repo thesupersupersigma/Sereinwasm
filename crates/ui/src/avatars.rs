@@ -8,8 +8,8 @@ use model::User;
 use std::{
 	collections::{HashMap, HashSet},
 	sync::Arc,
-	time::{Duration, Instant},
 };
+use web_time::{Duration, Instant};
 
 pub(crate) use media::{Quality, Surface};
 

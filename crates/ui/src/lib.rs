@@ -1296,7 +1296,7 @@ impl MessagingUi {
 		state.invites.insert(
 			code.clone(),
 			(
-				std::time::Instant::now(),
+				web_time::Instant::now(),
 				Some(Ok(model::InvitePreview {
 					guild: Some(Id(424242)),
 					about: None,
@@ -1559,14 +1559,11 @@ impl MessagingUi {
 		self.avatars.defer_animation(key);
 	}
 	/// Next idle animation/inline texture release; see `take_avatar_requests`.
-	pub fn avatar_release_at(&self) -> Option<std::time::Instant> {
+	pub fn avatar_release_at(&self) -> Option<web_time::Instant> {
 		self.avatars.next_release()
 	}
 	/// Retire idle artwork when the window runs logic without a rendered pass.
-	pub fn release_hidden_artwork(
-		&mut self,
-		now: std::time::Instant,
-	) -> Option<std::time::Instant> {
+	pub fn release_hidden_artwork(&mut self, now: web_time::Instant) -> Option<web_time::Instant> {
 		let at = self.avatars.next_idle_release()?;
 		if at > now {
 			return Some(at);
@@ -2419,7 +2416,7 @@ impl MessagingUi {
 								);
 								// Members typing in the open channel, as Discord's member list shows.
 								if state
-									.typing_users(std::time::Instant::now())
+									.typing_users(web_time::Instant::now())
 									.any(|typist| typist == member.user.id)
 								{
 									profiles::typing_badge(ui, avatar.rect, status, colors.sidebar);
@@ -3301,7 +3298,7 @@ impl MessagingUi {
 						}
 						let (status, _, _, clients) = profiles::presence(state, user.id, None);
 						let status = profiles::shown_status(state, user.id, status);
-						if dm && state.direct_typing(c.id, std::time::Instant::now()) {
+						if dm && state.direct_typing(c.id, web_time::Instant::now()) {
 							profiles::typing_badge(ui, avatar.rect, status, colors.sidebar);
 						} else if dm && let Some(status) = status {
 							profiles::presence_badge(
@@ -4977,7 +4974,7 @@ impl MessagingUi {
                                 if edit.changed()
                                     && !self.interface_tweak_on(extensions::InterfaceTweak::SilentTyping)
                                     && let Some(command) =
-                                        state.prepare_typing(channel, std::time::Instant::now())
+                                        state.prepare_typing(channel, web_time::Instant::now())
                                 {
                                     commands.push(command);
                                 }
@@ -5329,7 +5326,7 @@ impl MessagingUi {
 		if self.profile.open_user().is_none() {
 			self.sync_profile(state, commands, recipient, None);
 		} else if let Some(command) =
-			state.preload_docked_profile(recipient.id, std::time::Instant::now())
+			state.preload_docked_profile(recipient.id, web_time::Instant::now())
 		{
 			commands.push(command);
 		}
@@ -8603,7 +8600,7 @@ mod composer_tests {
 		state.invites.insert(
 			"synthetic".into(),
 			(
-				std::time::Instant::now(),
+				web_time::Instant::now(),
 				Some(Ok(model::InvitePreview {
 					guild: Some(Id(100)),
 					about: None,

@@ -155,8 +155,8 @@ impl MessagingUi {
 					value.expires_at_ms = if seconds == 0 {
 						None
 					} else {
-						let now = std::time::SystemTime::now()
-							.duration_since(std::time::UNIX_EPOCH)
+						let now = web_time::SystemTime::now()
+							.duration_since(web_time::UNIX_EPOCH)
 							.map_err(|_| "System clock is unavailable")?
 							.as_millis();
 						Some(

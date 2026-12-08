@@ -35,8 +35,8 @@ impl RailCache {
 			return false;
 		}
 		let mut badges = std::collections::BTreeMap::<Id, (bool, u32)>::new();
-		let now = std::time::SystemTime::now()
-			.duration_since(std::time::UNIX_EPOCH)
+		let now = web_time::SystemTime::now()
+			.duration_since(web_time::UNIX_EPOCH)
 			.map_or(0, |elapsed| elapsed.as_millis() as i64);
 		for channel in state.channels.iter().take(client_core::MAX_NAV) {
 			if let Some(guild) = channel.guild {

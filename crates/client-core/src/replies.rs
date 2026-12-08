@@ -1,7 +1,7 @@
 use crate::{Command, State, auth::AuthState};
 use model::{Freshness, Id, Message};
 use session_cache::Timeline;
-use std::time::{Duration, Instant};
+use web_time::{Duration, Instant};
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct Reply {

@@ -1,7 +1,7 @@
 //! Incoming typing uses existing conversation identities, never profile or directory requests.
 use client_core::State;
 use model::Id;
-use std::time::Instant;
+use web_time::Instant;
 
 /// The name this conversation shows for a typist: a loaded guild nickname still wins, and the
 /// identities the channel and its messages already carry are shown under the local friend
@@ -245,7 +245,7 @@ mod tests {
 	use super::*;
 	use client_core::{auth::AuthState, typing::Signal};
 	use model::{Channel, Freshness, User};
-	use std::time::{Duration, SystemTime};
+	use web_time::{Duration, SystemTime};
 
 	fn state() -> State {
 		State {

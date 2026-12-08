@@ -1,11 +1,7 @@
 use super::{Animation, Avatars, GifFrames, REQUESTS, RETRY, paint_texture};
 use egui::{Color32, ColorImage, TextureHandle};
-use std::{
-	collections::HashMap,
-	fmt,
-	sync::Arc,
-	time::{Duration, Instant},
-};
+use std::{collections::HashMap, fmt, sync::Arc};
+use web_time::{Duration, Instant};
 
 /// Powers of two up to 256, then about sqrt(2) apart, so a texture is minified by at most ~1.41x.
 /// egui-wgpu textures have no mip chain, and larger ratios alias.

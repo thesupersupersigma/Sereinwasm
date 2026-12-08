@@ -111,8 +111,8 @@ pub(crate) struct ThemeEditor {
 
 fn identity() -> String {
 	static NEXT: AtomicU64 = AtomicU64::new(0);
-	let now = std::time::SystemTime::now()
-		.duration_since(std::time::UNIX_EPOCH)
+	let now = web_time::SystemTime::now()
+		.duration_since(web_time::UNIX_EPOCH)
 		.unwrap_or_default()
 		.as_nanos();
 	format!(

@@ -101,7 +101,7 @@ pub struct Spelling {
 	/// Automatic dictionary codes released here, for the desktop app to release too.
 	released: Vec<String>,
 	/// Detected languages whose dictionary failed to load, and when to ask again.
-	retry: BTreeMap<String, std::time::Instant>,
+	retry: BTreeMap<String, web_time::Instant>,
 }
 
 impl Spelling {
@@ -182,7 +182,7 @@ impl Spelling {
 				self.detected.remove(language);
 				self.retry.insert(
 					language.to_owned(),
-					std::time::Instant::now() + DETECTION_RETRY,
+					web_time::Instant::now() + DETECTION_RETRY,
 				);
 			}
 		}
@@ -331,7 +331,7 @@ impl Spelling {
 		{
 			self.touch(&language);
 		}
-		let now = std::time::Instant::now();
+		let now = web_time::Instant::now();
 		self.retry.retain(|_, at| *at > now);
 		if let Some(language) = &self.text_language
 			&& !self.retry.contains_key(language)
@@ -347,7 +347,7 @@ impl Spelling {
 		if !(self.loaded && self.settings.enabled) {
 			return None;
 		}
-		let now = std::time::Instant::now();
+		let now = web_time::Instant::now();
 		self.retry
 			.values()
 			.filter(|at| **at > now)
@@ -368,7 +368,7 @@ impl Spelling {
 			hasher.finish()
 		};
 		// A detection retry that came due must run even when the draft has not changed.
-		let now = std::time::Instant::now();
+		let now = web_time::Instant::now();
 		let retry_due = self.retry.values().any(|at| *at <= now);
 		let all = match &self.cache {
 			Some((cached, generation, ranges))
@@ -961,7 +961,7 @@ mod tests {
 		);
 		spelling
 			.retry
-			.insert("ron".into(), std::time::Instant::now());
+			.insert("ron".into(), web_time::Instant::now());
 		// Once the deadline passes, the unchanged draft is checked again despite the cache.
 		spelling.misspelled(text, None);
 		assert_eq!(spelling.take_detected(), ["ron"]);
@@ -971,7 +971,7 @@ mod tests {
 	#[test]
 	fn retry_wakeups_stop_while_disabled_or_once_due() {
 		let mut spelling = spelling(&["the"]);
-		let later = std::time::Instant::now() + std::time::Duration::from_secs(30);
+		let later = web_time::Instant::now() + std::time::Duration::from_secs(30);
 		spelling.retry.insert("ron".into(), later);
 		assert!(spelling.retry_wakeup().is_some());
 		spelling.set_enabled(false);
@@ -982,7 +982,7 @@ mod tests {
 		spelling.set_enabled(true);
 		spelling
 			.retry
-			.insert("ron".into(), std::time::Instant::now());
+			.insert("ron".into(), web_time::Instant::now());
 		assert!(
 			spelling.retry_wakeup().is_none(),
 			"a passed deadline is not a wakeup"

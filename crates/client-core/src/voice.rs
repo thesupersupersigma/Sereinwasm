@@ -5,7 +5,7 @@ use crate::{
 	screen,
 };
 use model::{Id, Member};
-use std::time::{Duration, Instant, SystemTime, UNIX_EPOCH};
+use web_time::{Duration, Instant, SystemTime, UNIX_EPOCH};
 pub const MAX_PARTICIPANTS: usize = 64;
 pub const MAX_WATCHED_STREAMS: usize = 2;
 /// Why a join into a room already holding [`MAX_PARTICIPANTS`] people is refused.

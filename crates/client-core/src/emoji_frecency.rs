@@ -5,7 +5,7 @@ use crate::{
 	Command, State,
 	auth::{AuthState, Failure},
 };
-use std::time::{Duration, Instant, SystemTime, UNIX_EPOCH};
+use web_time::{Duration, Instant, SystemTime, UNIX_EPOCH};
 
 pub const MAX_FREQUENT_EMOJI: usize = 32;
 pub const MAX_EMOJI_KEY: usize = 64;

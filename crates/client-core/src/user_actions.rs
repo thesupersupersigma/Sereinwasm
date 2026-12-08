@@ -259,7 +259,7 @@ pub struct Actions {
 	pending: Option<(Action, u64, bool)>,
 	/// Outcome of the latest finished request: its id and whether the write succeeded.
 	completed: Option<(u64, bool)>,
-	challenge: Option<(std::time::Instant, crate::captcha::Challenge)>,
+	challenge: Option<(web_time::Instant, crate::captcha::Challenge)>,
 	// Friendship is required only for the existing friend-only navigation callers.
 	dm_origin: Option<(Option<Id>, u64, bool)>,
 	opened_dm: Option<(Id, Id)>,
@@ -1714,7 +1714,7 @@ impl State {
 					return Ok(());
 				}
 				self.user_actions.status = None;
-				self.user_actions.challenge = Some((std::time::Instant::now(), *challenge));
+				self.user_actions.challenge = Some((web_time::Instant::now(), *challenge));
 			}
 			Event::Written {
 				action,
@@ -3143,7 +3143,7 @@ mod tests {
 				}),
 			});
 			state.user_actions.challenge.as_mut().unwrap().0 =
-				std::time::Instant::now() - crate::captcha::LIFETIME;
+				web_time::Instant::now() - crate::captcha::LIFETIME;
 			state.expire_account_challenge();
 			assert!(state.account_challenge().is_none() && !state.user_action_pending());
 		}

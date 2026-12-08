@@ -434,8 +434,8 @@ pub(crate) fn activity_card(
 						)
 						.on_hover_text(text);
 					}
-					let now = std::time::SystemTime::now()
-						.duration_since(std::time::UNIX_EPOCH)
+					let now = web_time::SystemTime::now()
+						.duration_since(web_time::UNIX_EPOCH)
 						.unwrap_or_default()
 						.as_millis() as u64;
 					let playback = activity
@@ -5180,9 +5180,9 @@ fn effect_clock(
 	// One record per card kind, replaced when another profile or effect shows there.
 	let id = egui::Id::unique(("profile-effect-clock", kind));
 	let frame = ctx.cumulative_frame_nr();
-	let now = std::time::Instant::now();
+	let now = web_time::Instant::now();
 	let start = ctx
-		.data(|data| data.get_temp::<(Id, Id, Option<std::time::Instant>, u64)>(id))
+		.data(|data| data.get_temp::<(Id, Id, Option<web_time::Instant>, u64)>(id))
 		.filter(|(shown, effect, _, last)| *shown == user && *effect == sku && frame <= last + 1)
 		.and_then(|(_, _, start, _)| start)
 		.or(ready.then_some(now));

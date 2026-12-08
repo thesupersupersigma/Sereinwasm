@@ -1,6 +1,6 @@
 //! One pending user-solved challenge: an invite join, an account write or a queued message.
 use crate::{Command, Delivery, State, captcha};
-use std::time::Instant;
+use web_time::Instant;
 
 /// At most one challenged text message; its content stays in the bounded pending list.
 #[derive(Default)]

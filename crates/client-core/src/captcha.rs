@@ -1,8 +1,6 @@
 //! One human-completed challenge for an explicit write; never persisted or solved automatically.
-use std::{
-	fmt,
-	time::{Duration, Instant},
-};
+use std::fmt;
+use web_time::{Duration, Instant};
 use zeroize::Zeroizing;
 
 pub const LIFETIME: Duration = Duration::from_secs(300);

@@ -5,10 +5,8 @@
 //! or a cached profile) for the click to use.
 use crate::{Command, State, auth::AuthState, navigable};
 use model::{Freshness, Id};
-use std::{
-	collections::VecDeque,
-	time::{Duration, Instant},
-};
+use std::collections::VecDeque;
+use web_time::{Duration, Instant};
 
 /// A pointer passing over a list rests on each row for less than this; intent rests longer.
 pub const CONVERSATION_DWELL: Duration = Duration::from_millis(120);

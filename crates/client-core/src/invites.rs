@@ -1,9 +1,7 @@
 //! Session-only invite metadata: 32 entries, at most 4 KiB each, five-minute lifetime.
 use crate::{Command, State, auth::Failure};
-use std::{
-	collections::BTreeMap,
-	time::{Duration, Instant},
-};
+use std::collections::BTreeMap;
+use web_time::{Duration, Instant};
 pub type Cache = BTreeMap<String, (Instant, Option<Result<model::InvitePreview, Failure>>)>;
 pub use model::server_invites::valid_code;
 

@@ -4,7 +4,7 @@ use crate::{
 	auth::{AuthState, Failure},
 };
 use model::{Id, permissions::VIEW_CHANNEL};
-use std::time::{Duration, Instant};
+use web_time::{Duration, Instant};
 
 const CREATE_INSTANT_INVITE: u128 = 1;
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -186,8 +186,8 @@ impl State {
 		self.server_actions.sequence = self.server_actions.sequence.wrapping_add(1);
 		let request = self.server_actions.sequence;
 		self.send_sequence = self.send_sequence.wrapping_add(1);
-		let epoch = std::time::SystemTime::now()
-			.duration_since(std::time::UNIX_EPOCH)
+		let epoch = web_time::SystemTime::now()
+			.duration_since(web_time::UNIX_EPOCH)
 			.unwrap_or_default()
 			.as_millis();
 		let nonce = crate::fingerprint::nonce(epoch, self.send_sequence);

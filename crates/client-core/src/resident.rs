@@ -5,10 +5,8 @@
 use crate::{Event, State, reactions};
 use model::{Channel, Freshness, Id, Message};
 use session_cache::Timeline;
-use std::{
-	collections::VecDeque,
-	time::{Duration, Instant},
-};
+use std::collections::VecDeque;
+use web_time::{Duration, Instant};
 
 const MAX_WINDOWS: usize = 8; // The shared row/byte budget below evicts sooner for long windows.
 /// Hover preloads may hold only a few windows, so a sweep cannot push out visited conversations.

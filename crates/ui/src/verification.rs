@@ -216,7 +216,7 @@ mod tests {
 		state.invites.insert(
 			"synthetic".into(),
 			(
-				std::time::Instant::now(),
+				web_time::Instant::now(),
 				Some(Ok(model::InvitePreview {
 					guild: Some(model::Id(42)),
 					about: None,

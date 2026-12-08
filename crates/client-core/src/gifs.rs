@@ -4,10 +4,8 @@ use crate::{
 	auth::{AuthState, Failure},
 };
 use model::{Gif, GifPage, MAX_GIF_FAVORITES};
-use std::{
-	collections::VecDeque,
-	time::{Duration, Instant},
-};
+use std::collections::VecDeque;
+use web_time::{Duration, Instant};
 
 const GIF_CACHE_PAGES: usize = 8;
 const GIF_CACHE_BYTES: usize = 768 * 1024;

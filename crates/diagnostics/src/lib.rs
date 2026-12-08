@@ -18,8 +18,8 @@ use std::{
 		Condvar, Mutex, MutexGuard, OnceLock,
 		atomic::{AtomicU8, Ordering},
 	},
-	time::{Duration, Instant},
 };
+use web_time::{Duration, Instant};
 
 /// Fields one record may carry; a longer slice is truncated, never allocated past this.
 const MAX_FIELDS: usize = 4;

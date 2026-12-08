@@ -811,7 +811,7 @@ pub fn notification_demo_state() -> State {
 /// Voice-only visual evidence: synthetic membership, no media or gateway commands.
 pub fn voice_demo_state() -> State {
 	use client_core::voice::{Call, Participant, Phase, RosterEntry};
-	use std::time::{Duration, Instant};
+	use web_time::{Duration, Instant};
 	let mut state = demo_state();
 	state
 		.channels
@@ -916,7 +916,7 @@ pub fn voice_demo_state() -> State {
 /// Synthetic direct-message call: two participants, connected for a while. Never live audio.
 pub fn call_demo_state() -> State {
 	use client_core::voice::{Call, Participant, Phase};
-	use std::time::{Duration, Instant};
+	use web_time::{Duration, Instant};
 	let mut state = demo_state();
 	let _ = state.select(Id(22));
 	load_page(&mut state, None);

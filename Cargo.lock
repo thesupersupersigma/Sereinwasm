@@ -1024,6 +1024,7 @@ dependencies = [
  "sys-locale",
  "thiserror 2.0.21",
  "tokio-tungstenite",
+ "web-time",
  "wreq",
  "wreq-util",
  "zeroize",
@@ -1514,6 +1515,7 @@ dependencies = [
  "serde",
  "tempfile",
  "time",
+ "web-time",
 ]
 
 [[package]]
@@ -1609,6 +1611,7 @@ dependencies = [
  "thiserror 2.0.21",
  "time",
  "url",
+ "web-time",
 ]
 
 [[package]]
@@ -4118,6 +4121,7 @@ name = "model"
 version = "0.1.0"
 dependencies = [
  "serde",
+ "web-time",
  "zeroize",
 ]
 
@@ -7159,6 +7163,7 @@ version = "0.1.0"
 dependencies = [
  "client-core",
  "model",
+ "web-time",
 ]
 
 [[package]]
@@ -7222,6 +7227,7 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "cdb87b95ec50ddfa440816d227a17b2ccbdda963a316a727fda0fc4334f7d134"
 dependencies = [
  "deranged",
+ "js-sys",
  "libc",
  "num-conv",
  "num_threads",
@@ -7663,6 +7669,7 @@ dependencies = [
  "unicode-general-category",
  "unicode-segmentation",
  "url",
+ "web-time",
  "whatlang",
  "zeroize",
 ]
@@ -8197,6 +8204,25 @@ dependencies = [
  "log",
  "once_cell",
  "pkg-config",
+]
+
+[[package]]
+name = "web"
+version = "0.1.0"
+dependencies = [
+ "client-core",
+ "eframe",
+ "egui",
+ "getrandom 0.4.3",
+ "log",
+ "model",
+ "test-support",
+ "time",
+ "ui",
+ "wasm-bindgen",
+ "wasm-bindgen-futures",
+ "web-sys",
+ "wgpu",
 ]
 
 [[package]]

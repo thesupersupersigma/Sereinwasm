@@ -35,7 +35,7 @@ pub(super) struct CallSwitch {
 	channel: Id,
 	ring: bool,
 	generation: u64,
-	confirmed_at: Option<std::time::Instant>,
+	confirmed_at: Option<web_time::Instant>,
 	audio: Option<(bool, bool)>,
 	/// Server whose voice channel opens once the switch starts the join (a profile's Join).
 	open: Option<Id>,
@@ -2367,7 +2367,7 @@ impl MessagingUi {
 			.from;
 		assert_eq!(state.voice.active.as_ref().unwrap().channel, from.0);
 		assert!(state.leave_call().is_some());
-		view.voice_switch.as_mut().unwrap().confirmed_at = Some(std::time::Instant::now());
+		view.voice_switch.as_mut().unwrap().confirmed_at = Some(web_time::Instant::now());
 		let ctx = egui::Context::default();
 		state.apply_voice(client_core::voice::Event::Departed {
 			channel: from.0,
@@ -2459,7 +2459,7 @@ impl MessagingUi {
 				self.voice_switch
 					.as_mut()
 					.expect("pending switch")
-					.confirmed_at = Some(std::time::Instant::now());
+					.confirmed_at = Some(web_time::Instant::now());
 				commands.push(command);
 			}
 		} else {
@@ -2593,7 +2593,7 @@ impl MessagingUi {
 					self.voice_switch
 						.as_mut()
 						.expect("pending switch")
-						.confirmed_at = Some(std::time::Instant::now());
+						.confirmed_at = Some(web_time::Instant::now());
 					commands.push(command);
 				}
 			}
@@ -5690,7 +5690,7 @@ mod tests {
 		view.voice_switch = pending;
 		let origin = view.voice_switch.as_ref().unwrap().from;
 		assert!(state.leave_call().is_some());
-		view.voice_switch.as_mut().unwrap().confirmed_at = Some(std::time::Instant::now());
+		view.voice_switch.as_mut().unwrap().confirmed_at = Some(web_time::Instant::now());
 		// While the old call finishes leaving, a card's Join says so instead of being offered.
 		assert!(
 			crate::profiles::join_blocked(&state, Id(25), view.calls_unavailable(&state)).is_some()
@@ -5729,7 +5729,7 @@ mod tests {
 		assert!(commands.is_empty());
 		let origin = view.voice_switch.as_ref().unwrap().from;
 		assert!(state.leave_call().is_some());
-		view.voice_switch.as_mut().unwrap().confirmed_at = Some(std::time::Instant::now());
+		view.voice_switch.as_mut().unwrap().confirmed_at = Some(web_time::Instant::now());
 		state.apply_voice(client_core::voice::Event::Departed {
 			channel: origin.0,
 			request: origin.1,
@@ -6698,17 +6698,17 @@ mod tests {
 		));
 		let call = state.voice.active.as_mut().unwrap();
 		assert!(elapsed_label(call).is_none());
-		call.connected_at = Some(std::time::Instant::now() - std::time::Duration::from_secs(3663));
+		call.connected_at = Some(web_time::Instant::now() - std::time::Duration::from_secs(3663));
 		call.phase = Phase::Waiting;
 		assert_eq!(elapsed_label(call).as_deref(), Some("01:01:03"));
-		call.connected_at = Some(std::time::Instant::now() - std::time::Duration::from_secs(65));
+		call.connected_at = Some(web_time::Instant::now() - std::time::Duration::from_secs(65));
 		assert_eq!(elapsed_label(call).as_deref(), Some("1:05"));
-		call.connected_at = Some(std::time::Instant::now() - std::time::Duration::from_secs(3599));
+		call.connected_at = Some(web_time::Instant::now() - std::time::Duration::from_secs(3599));
 		assert_eq!(elapsed_label(call).as_deref(), Some("59:59"));
-		call.connected_at = Some(std::time::Instant::now() - std::time::Duration::from_secs(3600));
+		call.connected_at = Some(web_time::Instant::now() - std::time::Duration::from_secs(3600));
 		assert_eq!(elapsed_label(call).as_deref(), Some("01:00:00"));
 		call.channel_started_at =
-			Some(std::time::Instant::now() - std::time::Duration::from_secs(7540));
+			Some(web_time::Instant::now() - std::time::Duration::from_secs(7540));
 		assert_eq!(elapsed_label(call).as_deref(), Some("02:05:40"));
 		call.phase = Phase::Failed;
 		assert!(elapsed_label(call).is_none());

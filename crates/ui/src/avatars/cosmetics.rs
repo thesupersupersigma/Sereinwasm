@@ -5,7 +5,7 @@ use super::Avatars;
 use egui::ColorImage;
 use egui::{Color32, Pos2, Rect, Shape, TextureHandle, Vec2, pos2, vec2};
 use model::{FrameAnchor, FrameLayerKind, ProfileEffect, ProfileFrame, User};
-use std::time::{Duration, Instant};
+use web_time::{Duration, Instant};
 
 /// Smaller avatars (replies, reactions, typing) stay undecorated, as in the official client.
 pub const DECORATION_MIN: f32 = 30.0;

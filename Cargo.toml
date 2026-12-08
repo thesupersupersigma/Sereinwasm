@@ -1,5 +1,5 @@
 [workspace]
-members = ["apps/desktop", "crates/*", "tools/*"]
+members = ["apps/desktop", "apps/web", "crates/*", "tools/*"]
 default-members = ["apps/desktop"]
 resolver = "3"
 
@@ -50,6 +50,8 @@ local-store = { path = "crates/local-store" }
 rusqlite = { version = "=0.41.1", default-features = false, features = ["bundled", "cache"] }
 dirs = "=7.0.0"
 getrandom = "0.4"
+# `std::time` clocks on native, browser clocks on wasm32 (std::time panics there).
+web-time = "=1.1.0"
 time = { version = "0.3", features = ["parsing"] }
 wry = { version = "=0.57.0", default-features = false, features = ["os-webview"] }
 keyring = "=4.2.0"

@@ -269,8 +269,8 @@ fn rows<'a>(
 }
 
 fn now_ms() -> i64 {
-	std::time::SystemTime::now()
-		.duration_since(std::time::UNIX_EPOCH)
+	web_time::SystemTime::now()
+		.duration_since(web_time::UNIX_EPOCH)
 		.map_or(0, |elapsed| elapsed.as_millis() as i64)
 }
 
@@ -1277,7 +1277,7 @@ impl MessagingUi {
 									let avatar = self
 										.avatars
 										.show_group(&mut inner, channel, 32.0, state.demo);
-									if state.direct_typing(channel.id, std::time::Instant::now()) {
+									if state.direct_typing(channel.id, web_time::Instant::now()) {
 										crate::profiles::typing_badge(
 											&mut inner,
 											avatar.rect,
@@ -1308,8 +1308,7 @@ impl MessagingUi {
 									let status =
 										crate::profiles::shown_status(state, user.id, status);
 									if channel.kind == 1
-										&& state
-											.direct_typing(channel.id, std::time::Instant::now())
+										&& state.direct_typing(channel.id, web_time::Instant::now())
 									{
 										crate::profiles::typing_badge(
 											&mut inner,

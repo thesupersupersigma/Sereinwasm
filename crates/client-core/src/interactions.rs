@@ -4,7 +4,7 @@ use crate::{
 	auth::{AuthState, Failure},
 };
 use model::{Component, Freshness, Id, Message};
-use std::time::{Duration, Instant, SystemTime, UNIX_EPOCH};
+use web_time::{Duration, Instant, SystemTime, UNIX_EPOCH};
 
 pub struct Request {
 	pub request: u64,

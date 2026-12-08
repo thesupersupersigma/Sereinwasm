@@ -1,6 +1,6 @@
 use crate::{State, auth::AuthState};
 use model::{Freshness, Id};
-use std::time::{Duration, Instant, SystemTime, UNIX_EPOCH};
+use web_time::{Duration, Instant, SystemTime, UNIX_EPOCH};
 
 #[derive(Clone, Copy)]
 pub struct Signal {
