@@ -6,6 +6,7 @@ pub const MAX_SOURCES: usize = 64;
 pub const MAX_SOURCE_NAME_BYTES: usize = 256;
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
+#[cfg_attr(feature = "serde", derive(serde::Serialize, serde::Deserialize))]
 pub enum SourceId {
 	/// macOS chooses a display/window only after an explicit Share action.
 	SystemPicker,
@@ -27,6 +28,7 @@ impl SourceId {
 }
 
 #[derive(Clone, Debug, PartialEq, Eq)]
+#[cfg_attr(feature = "serde", derive(serde::Serialize, serde::Deserialize))]
 pub struct Source {
 	pub id: SourceId,
 	pub name: String,
@@ -39,6 +41,7 @@ pub struct Source {
 
 /// A share picture the picker can offer. `Source` is the monitor or window's own size.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
+#[cfg_attr(feature = "serde", derive(serde::Serialize, serde::Deserialize))]
 pub enum Resolution {
 	Source,
 	Preset { width: u32, height: u32 },
@@ -143,6 +146,7 @@ fn fit_within(bound: (u32, u32), width: u32, height: u32) -> Option<(u32, u32)> 
 }
 
 #[derive(Clone, Copy, Debug)]
+#[cfg_attr(feature = "serde", derive(serde::Serialize, serde::Deserialize))]
 pub struct Settings {
 	pub source: SourceId,
 	pub width: u32,
@@ -205,6 +209,7 @@ impl Settings {
 }
 
 #[derive(Debug)]
+#[cfg_attr(feature = "serde", derive(serde::Serialize, serde::Deserialize))]
 pub enum Event {
 	Created {
 		rtc_server: Id,
@@ -216,9 +221,12 @@ pub enum Event {
 	},
 	/// The stream is gone. `reason` names Discord's cause when it sent one we recognise.
 	Deleted {
-		reason: Option<&'static str>,
+		#[cfg_attr(feature = "serde", serde(with = "model::wire::static_str_option"))]
+		reason: Option<crate::auth::Label>,
 	},
-	Failed(&'static str),
+	Failed(
+		#[cfg_attr(feature = "serde", serde(with = "model::wire::static_str"))] crate::auth::Label,
+	),
 	/// Discord's latest viewer count for this device's own stream (unofficial `STREAM_UPDATE`).
 	Viewers(u16),
 }

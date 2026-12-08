@@ -8,6 +8,7 @@ use model::{
 	server_settings::{Edit, Settings},
 };
 
+#[cfg_attr(feature = "serde", derive(serde::Serialize, serde::Deserialize))]
 pub struct Event {
 	pub guild: Id,
 	pub request: u64,
@@ -16,6 +17,7 @@ pub struct Event {
 	pub refreshed: Option<Box<Settings>>,
 }
 #[derive(Default)]
+#[cfg_attr(feature = "serde", derive(serde::Serialize, serde::Deserialize))]
 pub struct Editor {
 	pub(crate) notification_default_changed: bool,
 	pub guild: Option<Id>,

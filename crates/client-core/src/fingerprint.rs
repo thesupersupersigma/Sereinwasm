@@ -376,6 +376,7 @@ pub fn super_properties() -> String {
 
 /// Where in the messaging interface a write started. The normal-account context is unofficial.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
+#[cfg_attr(feature = "serde", derive(serde::Serialize, serde::Deserialize))]
 pub enum MessageContext {
 	ChatInput,
 	Forwarding,

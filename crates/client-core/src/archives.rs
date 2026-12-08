@@ -9,6 +9,7 @@ use model::{
 };
 use std::collections::BTreeSet;
 
+#[cfg_attr(feature = "serde", derive(serde::Serialize, serde::Deserialize))]
 pub struct View {
 	pub parent: Id,
 	pub guild: Id,

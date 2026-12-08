@@ -19,7 +19,10 @@ pub const MAX_ROSTER_BYTES: usize = 1024 * 1024;
 use std::fmt;
 use zeroize::Zeroizing;
 
-pub struct Secret(Zeroizing<String>);
+#[cfg_attr(feature = "serde", derive(serde::Serialize, serde::Deserialize))]
+pub struct Secret(
+	#[cfg_attr(feature = "serde", serde(with = "model::wire::zeroizing_string"))] Zeroizing<String>,
+);
 impl Secret {
 	pub fn new(value: String) -> Result<Self, Failure> {
 		let value = Zeroizing::new(value);
@@ -40,6 +43,7 @@ impl fmt::Debug for Secret {
 		f.write_str("VoiceSecret([REDACTED])")
 	}
 }
+#[cfg_attr(feature = "serde", derive(serde::Serialize, serde::Deserialize))]
 pub struct VoiceConnection {
 	pub channel: Id,
 	pub guild: Option<Id>,
@@ -52,6 +56,7 @@ pub struct VoiceConnection {
 	pub request: u64,
 }
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
+#[cfg_attr(feature = "serde", derive(serde::Serialize, serde::Deserialize))]
 pub enum Phase {
 	Connecting,
 	ConnectingTransport,
@@ -79,6 +84,7 @@ impl Phase {
 	}
 }
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
+#[cfg_attr(feature = "serde", derive(serde::Serialize, serde::Deserialize))]
 pub struct Participant {
 	pub user: Id,
 	pub muted: bool,
@@ -92,6 +98,7 @@ pub struct Participant {
 	pub streaming: bool,
 }
 #[derive(Clone)]
+#[cfg_attr(feature = "serde", derive(serde::Serialize, serde::Deserialize))]
 pub struct RosterEntry {
 	pub guild: Id,
 	pub channel: Id,
@@ -109,6 +116,7 @@ impl RosterEntry {
 	}
 }
 
+#[cfg_attr(feature = "serde", derive(serde::Serialize, serde::Deserialize))]
 pub struct StreamPreview {
 	pub guild: Id,
 	pub channel: Id,
@@ -250,6 +258,7 @@ impl State {
 	}
 }
 #[derive(Clone, Copy, Debug)]
+#[cfg_attr(feature = "serde", derive(serde::Serialize, serde::Deserialize))]
 pub enum Command {
 	/// Retire an unconfirmed local negotiation without changing service voice state.
 	AbandonSession {
@@ -322,6 +331,7 @@ pub enum Command {
 		channel: Id,
 	},
 }
+#[cfg_attr(feature = "serde", derive(serde::Serialize, serde::Deserialize))]
 pub enum Event {
 	/// Gateway accepted the current local transport candidate, scoped to its attempt.
 	SessionConfirmed {
@@ -334,7 +344,8 @@ pub enum Event {
 		channel: Id,
 		request: u64,
 		revision: u64,
-		message: &'static str,
+		#[cfg_attr(feature = "serde", serde(with = "model::wire::static_str"))]
+		message: crate::auth::Label,
 	},
 	/// The confirmed local voice session was replaced. No service hangup is needed.
 	TakenOver {
@@ -409,13 +420,15 @@ pub enum Event {
 	Failed {
 		channel: Id,
 		request: u64,
-		message: &'static str,
+		#[cfg_attr(feature = "serde", serde(with = "model::wire::static_str"))]
+		message: crate::auth::Label,
 	},
 	/// A recipient action failed; the joined call and its media remain active.
 	RingFailed {
 		channel: Id,
 		request: u64,
-		message: &'static str,
+		#[cfg_attr(feature = "serde", serde(with = "model::wire::static_str"))]
+		message: crate::auth::Label,
 	},
 	Stream {
 		channel: Id,

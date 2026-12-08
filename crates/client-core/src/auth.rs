@@ -5,6 +5,7 @@ use std::{
 use zeroize::Zeroizing;
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
+#[cfg_attr(feature = "serde", derive(serde::Serialize, serde::Deserialize))]
 pub enum AuthState {
 	Unauthenticated,
 	Authenticating,
@@ -13,7 +14,10 @@ pub enum AuthState {
 	Expired,
 	Failed,
 }
+/// A fixed compile-time label (an alias, so serde does not treat it as borrowed input).
+pub type Label = &'static str;
 #[derive(Clone, Copy, Debug, PartialEq, Eq, thiserror::Error)]
+#[cfg_attr(feature = "serde", derive(serde::Serialize, serde::Deserialize))]
 pub enum Failure {
 	#[error("Session expired; authenticated traffic stopped")]
 	Expired,
@@ -37,12 +41,14 @@ pub enum Failure {
 	Protocol,
 	// Only compile-time labels are allowed here, never remote text, IDs or decode errors.
 	#[error("{0}")]
-	ProtocolAt(&'static str),
+	#[cfg_attr(feature = "serde", serde(with = "model::wire::static_str"))]
+	ProtocolAt(Label),
 	#[error("Safe session capacity exceeded; connection stopped")]
 	Capacity,
 	// Fixed local labels only; never include remote payloads or account identifiers.
 	#[error("{0}")]
-	CapacityAt(&'static str),
+	#[cfg_attr(feature = "serde", serde(with = "model::wire::static_str"))]
+	CapacityAt(Label),
 	#[error("Only an owner-supplied normal-user session is supported")]
 	InvalidCredential,
 }
@@ -93,8 +99,10 @@ impl Failure {
 /// fixed label; `route` keeps only static path words, never IDs, invite codes, queries or
 /// remote text. `code` is the response's numeric JSON error code, which tells one 401 from another.
 #[derive(Clone, Debug, PartialEq, Eq)]
+#[cfg_attr(feature = "serde", derive(serde::Serialize, serde::Deserialize))]
 pub struct Expiry {
-	pub source: &'static str,
+	#[cfg_attr(feature = "serde", serde(with = "model::wire::static_str"))]
+	pub source: Label,
 	pub code: Option<u32>,
 	pub route: Option<Box<str>>,
 }

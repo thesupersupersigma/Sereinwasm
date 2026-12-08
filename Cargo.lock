@@ -721,6 +721,17 @@ dependencies = [
 ]
 
 [[package]]
+name = "bridge-protocol"
+version = "0.1.0"
+dependencies = [
+ "client-core",
+ "model",
+ "serde",
+ "serde_json",
+ "test-support",
+]
+
+[[package]]
 name = "brotli"
 version = "9.1.3"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -1020,6 +1031,7 @@ dependencies = [
  "getrandom 0.4.3",
  "iana-time-zone",
  "model",
+ "serde",
  "session-cache",
  "sys-locale",
  "thiserror 2.0.21",
@@ -8210,6 +8222,7 @@ dependencies = [
 name = "web"
 version = "0.1.0"
 dependencies = [
+ "bridge-protocol",
  "client-core",
  "eframe",
  "egui",

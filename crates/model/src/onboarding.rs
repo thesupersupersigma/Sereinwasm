@@ -13,17 +13,20 @@ pub const MAX_SHORT_TEXT: usize = 150;
 
 /// Server features that can hold a fresh member back from talking.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+#[cfg_attr(feature = "serde", derive(serde::Serialize, serde::Deserialize))]
 pub struct Features {
 	pub verification: bool,
 	pub onboarding: bool,
 }
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
+#[cfg_attr(feature = "serde", derive(serde::Serialize, serde::Deserialize))]
 pub struct MemberGate {
 	pub pending: bool,
 	pub flags: u64,
 }
 /// One gateway observation; `None` parts are unknown in this event and keep their old value.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
+#[cfg_attr(feature = "serde", derive(serde::Serialize, serde::Deserialize))]
 pub struct GuildGate {
 	pub guild: Id,
 	pub features: Option<Features>,
@@ -31,6 +34,7 @@ pub struct GuildGate {
 }
 
 #[derive(Clone, Debug, PartialEq, Eq)]
+#[cfg_attr(feature = "serde", derive(serde::Serialize, serde::Deserialize))]
 pub enum FieldKind {
 	Terms,
 	TextInput,
@@ -39,6 +43,7 @@ pub enum FieldKind {
 	Unknown,
 }
 #[derive(Clone, Debug, PartialEq, Eq)]
+#[cfg_attr(feature = "serde", derive(serde::Serialize, serde::Deserialize))]
 pub struct Field {
 	pub kind: FieldKind,
 	/// The wire `field_type`, echoed back unchanged in the join request.
@@ -51,12 +56,14 @@ pub struct Field {
 	pub required: bool,
 }
 #[derive(Clone, Debug, PartialEq, Eq)]
+#[cfg_attr(feature = "serde", derive(serde::Serialize, serde::Deserialize))]
 pub struct Verification {
 	pub version: Option<String>,
 	pub description: Option<String>,
 	pub fields: Vec<Field>,
 }
 #[derive(Clone, Debug, PartialEq, Eq)]
+#[cfg_attr(feature = "serde", derive(serde::Serialize, serde::Deserialize))]
 pub struct PromptOption {
 	pub id: Id,
 	pub title: String,
@@ -65,6 +72,7 @@ pub struct PromptOption {
 	pub emoji: Option<String>,
 }
 #[derive(Clone, Debug, PartialEq, Eq)]
+#[cfg_attr(feature = "serde", derive(serde::Serialize, serde::Deserialize))]
 pub struct Prompt {
 	pub id: Id,
 	pub title: String,
@@ -73,6 +81,7 @@ pub struct Prompt {
 	pub options: Vec<PromptOption>,
 }
 #[derive(Clone, Debug, PartialEq, Eq)]
+#[cfg_attr(feature = "serde", derive(serde::Serialize, serde::Deserialize))]
 pub struct Onboarding {
 	/// Only prompts shown during onboarding; customization-only prompts are dropped.
 	pub prompts: Vec<Prompt>,
@@ -80,12 +89,14 @@ pub struct Onboarding {
 	pub responses: Vec<Id>,
 }
 #[derive(Clone, Debug, Default, PartialEq, Eq)]
+#[cfg_attr(feature = "serde", derive(serde::Serialize, serde::Deserialize))]
 pub struct Form {
 	pub verification: Option<Verification>,
 	pub onboarding: Option<Onboarding>,
 }
 
 #[derive(Clone, Debug, PartialEq, Eq)]
+#[cfg_attr(feature = "serde", derive(serde::Serialize, serde::Deserialize))]
 pub enum Answer {
 	Terms(bool),
 	Text(String),
@@ -93,11 +104,13 @@ pub enum Answer {
 }
 /// Everything the member chose; answers are index-aligned with the verification fields.
 #[derive(Clone, Debug, Default, PartialEq, Eq)]
+#[cfg_attr(feature = "serde", derive(serde::Serialize, serde::Deserialize))]
 pub struct Submission {
 	pub onboarding: Option<Vec<Id>>,
 	pub verification: Option<Vec<Answer>>,
 }
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
+#[cfg_attr(feature = "serde", derive(serde::Serialize, serde::Deserialize))]
 pub enum Outcome {
 	/// The member can now talk.
 	Approved,

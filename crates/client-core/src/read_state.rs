@@ -5,6 +5,7 @@ use crate::{
 use model::{Freshness, Id, Patch};
 use std::collections::BTreeMap;
 
+#[cfg_attr(feature = "serde", derive(serde::Serialize, serde::Deserialize))]
 pub enum Event {
 	Snapshot {
 		entries: Option<Vec<(Id, Option<Id>, u32)>>,
@@ -18,7 +19,10 @@ pub enum Event {
 		mention_count: Option<u32>,
 		version: Option<u64>,
 	},
-	Latest(Vec<(Id, Patch<Id>)>),
+	Latest(
+		#[cfg_attr(feature = "serde", serde(with = "model::wire::patch_pairs"))]
+		Vec<(Id, Patch<Id>)>,
+	),
 	Result {
 		channel: Id,
 		message: Id,
@@ -49,6 +53,7 @@ impl Event {
 			}
 	}
 }
+#[cfg_attr(feature = "serde", derive(serde::Serialize, serde::Deserialize))]
 enum Pending {
 	Channel {
 		channel: Id,
@@ -75,6 +80,7 @@ enum Pending {
 
 /// Channels a bulk acknowledgement covers.
 #[derive(Clone)]
+#[cfg_attr(feature = "serde", derive(serde::Serialize, serde::Deserialize))]
 enum Scope {
 	/// Every server channel and direct message.
 	All,

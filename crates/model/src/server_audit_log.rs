@@ -8,6 +8,7 @@ pub const MAX_BYTES: usize = 2 * 1024 * 1024;
 pub const MAX_CHANGES: usize = 64;
 pub const MAX_VALUE_BYTES: usize = 4096;
 #[derive(Clone, Debug, Default, PartialEq, Eq)]
+#[cfg_attr(feature = "serde", derive(serde::Serialize, serde::Deserialize))]
 pub struct Query {
 	pub user: Option<Id>,
 	pub action: Option<u16>,
@@ -21,17 +22,22 @@ impl Query {
 	}
 }
 #[derive(Clone)]
+#[cfg_attr(feature = "serde", derive(serde::Serialize, serde::Deserialize))]
 pub struct Change {
 	pub key: String,
+	#[cfg_attr(feature = "serde", serde(with = "crate::wire::patch"))]
 	pub old: Patch<String>,
+	#[cfg_attr(feature = "serde", serde(with = "crate::wire::patch"))]
 	pub new: Patch<String>,
 }
 #[derive(Clone)]
+#[cfg_attr(feature = "serde", derive(serde::Serialize, serde::Deserialize))]
 pub struct Detail {
 	pub key: String,
 	pub value: String,
 }
 #[derive(Clone)]
+#[cfg_attr(feature = "serde", derive(serde::Serialize, serde::Deserialize))]
 pub struct Entry {
 	pub id: Id,
 	pub user_id: Option<Id>,
@@ -42,6 +48,7 @@ pub struct Entry {
 	pub options: Vec<Detail>,
 }
 #[derive(Clone)]
+#[cfg_attr(feature = "serde", derive(serde::Serialize, serde::Deserialize))]
 pub struct Page {
 	pub guild: Id,
 	pub entries: Vec<Entry>,

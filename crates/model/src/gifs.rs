@@ -9,6 +9,7 @@ pub const MAX_GIF_FAVORITES: usize = 2048;
 const MAX_URL: usize = 512;
 
 #[derive(Clone, Debug, PartialEq, Eq)]
+#[cfg_attr(feature = "serde", derive(serde::Serialize, serde::Deserialize))]
 pub struct Gif {
 	pub id: String,
 	pub title: String,
@@ -170,6 +171,7 @@ pub fn gif_source_is_video(url: &str) -> bool {
 }
 
 #[derive(Clone, Debug, PartialEq, Eq)]
+#[cfg_attr(feature = "serde", derive(serde::Serialize, serde::Deserialize))]
 pub struct GifCategory {
 	/// Opens a search for this name.
 	pub name: String,
@@ -186,6 +188,7 @@ impl GifCategory {
 }
 
 #[derive(Clone, Debug, Default, PartialEq, Eq)]
+#[cfg_attr(feature = "serde", derive(serde::Serialize, serde::Deserialize))]
 pub struct GifPage {
 	pub gifs: Vec<Gif>,
 	/// Trending categories, shown as tiles on the picker home.

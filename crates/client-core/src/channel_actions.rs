@@ -14,6 +14,7 @@ const MAX_CHANNEL_REFERENCE_NAMES: usize = 64;
 const MAX_CHANNEL_REFERENCE_NAME_BYTES: usize = 8 * 1024;
 
 #[derive(Clone, Debug, Default, PartialEq, Eq)]
+#[cfg_attr(feature = "serde", derive(serde::Serialize, serde::Deserialize))]
 pub struct Edit {
 	pub name: String,
 	pub topic: String,
@@ -34,6 +35,7 @@ pub const THREAD_ALREADY_OPENED: &str = "A thread has already been opened on thi
 
 /// Forum and media channel settings, loaded and saved with the rest of the channel.
 #[derive(Clone, Debug, Default, PartialEq, Eq)]
+#[cfg_attr(feature = "serde", derive(serde::Serialize, serde::Deserialize))]
 pub struct ForumEdit {
 	/// Tags in display order; `Id(0)` marks one the service has not created yet.
 	pub tags: Vec<model::forum::Tag>,
@@ -119,12 +121,14 @@ pub fn valid_name(name: &str) -> bool {
 		&& !name.chars().any(char::is_control)
 }
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
+#[cfg_attr(feature = "serde", derive(serde::Serialize, serde::Deserialize))]
 pub enum Mute {
 	Unmute,
 	For(u32),
 	Forever,
 }
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+#[cfg_attr(feature = "serde", derive(serde::Serialize, serde::Deserialize))]
 pub struct PostDetails {
 	pub owner: Option<Id>,
 	pub archived: bool,
@@ -136,6 +140,7 @@ pub struct PostDetails {
 	pub mute_until: Option<i64>,
 }
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+#[cfg_attr(feature = "serde", derive(serde::Serialize, serde::Deserialize))]
 pub enum CreateKind {
 	#[default]
 	Text,
@@ -154,6 +159,7 @@ impl CreateKind {
 	}
 }
 #[derive(Clone, Debug, PartialEq, Eq)]
+#[cfg_attr(feature = "serde", derive(serde::Serialize, serde::Deserialize))]
 pub enum Action {
 	Reference,
 	Load,
@@ -226,6 +232,7 @@ impl Action {
 		}
 	}
 }
+#[cfg_attr(feature = "serde", derive(serde::Serialize, serde::Deserialize))]
 pub enum Outcome {
 	Post {
 		channel: Box<model::Channel>,
@@ -266,6 +273,7 @@ impl Outcome {
 		}
 	}
 }
+#[cfg_attr(feature = "serde", derive(serde::Serialize, serde::Deserialize))]
 pub enum Event {
 	Finished {
 		guild: Id,

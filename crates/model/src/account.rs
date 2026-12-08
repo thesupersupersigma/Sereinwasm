@@ -7,6 +7,7 @@ pub const MAX_OVERWRITES: usize = 1_048_576;
 
 /// Only feature categories cross the diagnostics boundary, never payloads or parser errors.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+#[cfg_attr(feature = "serde", derive(serde::Serialize, serde::Deserialize))]
 pub struct Warnings {
 	pub read_state: bool,
 	pub notifications: bool,

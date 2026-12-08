@@ -8,6 +8,7 @@ use web_time::{Duration, Instant};
 
 const CREATE_INSTANT_INVITE: u128 = 1;
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
+#[cfg_attr(feature = "serde", derive(serde::Serialize, serde::Deserialize))]
 pub struct InviteOptions {
 	pub max_age: u32,
 	pub max_uses: u16,
@@ -29,6 +30,7 @@ impl InviteOptions {
 	}
 }
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
+#[cfg_attr(feature = "serde", derive(serde::Serialize, serde::Deserialize))]
 pub enum InviteStatus {
 	Sending,
 	Sent,
@@ -36,6 +38,7 @@ pub enum InviteStatus {
 }
 /// Sparse account-scoped preferences; no server-management permission is required.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+#[cfg_attr(feature = "serde", derive(serde::Serialize, serde::Deserialize))]
 pub struct NotificationOptions {
 	pub level: Option<u8>,
 	pub muted: Option<bool>,
@@ -52,6 +55,7 @@ impl NotificationOptions {
 	}
 }
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
+#[cfg_attr(feature = "serde", derive(serde::Serialize, serde::Deserialize))]
 pub enum Action {
 	Notifications {
 		guild: Id,
@@ -75,6 +79,7 @@ impl Action {
 		}
 	}
 }
+#[cfg_attr(feature = "serde", derive(serde::Serialize, serde::Deserialize))]
 pub enum Event {
 	InviteSent {
 		guild: Id,

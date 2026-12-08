@@ -4,6 +4,7 @@ use session_cache::Timeline;
 use web_time::{Duration, Instant};
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
+#[cfg_attr(feature = "serde", derive(serde::Serialize, serde::Deserialize))]
 pub struct Reply {
 	target: Id,
 	pub mention: bool,
@@ -24,11 +25,13 @@ impl Reply {
 
 /// Accepted known-deleted reply targets from the last applied event (at most 50).
 #[derive(Default)]
+#[cfg_attr(feature = "serde", derive(serde::Serialize, serde::Deserialize))]
 pub struct ReplyDeletions(pub(crate) Vec<(Id, Id)>);
 
 /// Unsent reply targets of conversations the user left, by session generation and
 /// channel, oldest first; session RAM only.
 #[derive(Default)]
+#[cfg_attr(feature = "serde", derive(serde::Serialize, serde::Deserialize))]
 pub struct ParkedReplies(Vec<(u64, Id, Reply)>);
 
 impl ParkedReplies {

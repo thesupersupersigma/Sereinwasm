@@ -3,6 +3,7 @@
 /// Anonymous public file host. x0.at (a 0x0 instance with direct, embeddable links) is the
 /// default; Catbox and its temporary 72-hour Litterbox service remain alternatives.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+#[cfg_attr(feature = "serde", derive(serde::Serialize, serde::Deserialize))]
 pub enum Host {
 	#[default]
 	X0At,
@@ -57,6 +58,7 @@ pub fn eligible(host: Host, filename: &str, bytes: u64) -> bool {
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
+#[cfg_attr(feature = "serde", derive(serde::Serialize, serde::Deserialize))]
 pub enum Error {
 	Cancelled,
 	Prepare,

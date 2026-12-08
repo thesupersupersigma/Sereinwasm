@@ -8,6 +8,7 @@ pub const SUMMARY_BATCH: usize = 4;
 /// The on-demand active-post list of one forum; the gateway only delivers joined posts.
 /// The forum on screen and its boundary from before this visit acknowledged it.
 #[derive(Clone, Copy)]
+#[cfg_attr(feature = "serde", derive(serde::Serialize, serde::Deserialize))]
 pub struct Visit {
 	pub forum: Id,
 	/// The forum's read row when the visit began; without one nothing is new.
@@ -16,6 +17,7 @@ pub struct Visit {
 }
 
 #[derive(Default)]
+#[cfg_attr(feature = "serde", derive(serde::Serialize, serde::Deserialize))]
 pub struct Posts {
 	// At most 200 fixed-size forum/cursor pairs for the displayed guild.
 	sidebar_guild: Option<Id>,
@@ -61,6 +63,7 @@ impl Posts {
 }
 
 #[derive(Default)]
+#[cfg_attr(feature = "serde", derive(serde::Serialize, serde::Deserialize))]
 pub struct Posting {
 	pub request: u64,
 	pub pending: Option<(Id, u64)>,

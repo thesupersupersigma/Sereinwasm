@@ -29,6 +29,7 @@ impl TextSizes {
 
 /// Fixed-size, application-wide reading settings; independent of Discord accounts.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
+#[cfg_attr(feature = "serde", derive(serde::Serialize, serde::Deserialize))]
 pub struct ReadingPreferences {
 	pub zoom_percent: u16,
 	pub sidebar_width: u16,

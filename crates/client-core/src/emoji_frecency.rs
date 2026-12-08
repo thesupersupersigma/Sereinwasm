@@ -21,6 +21,7 @@ pub fn valid_key(key: &str) -> bool {
 }
 
 #[derive(Clone, Debug, PartialEq, Eq)]
+#[cfg_attr(feature = "serde", derive(serde::Serialize, serde::Deserialize))]
 pub struct EmojiUse {
 	pub key: String,
 	pub reaction: bool,
@@ -31,6 +32,7 @@ pub struct EmojiUse {
 
 /// Keys most used first, as the service ranks them.
 #[derive(Clone, Debug, Default, PartialEq, Eq)]
+#[cfg_attr(feature = "serde", derive(serde::Serialize, serde::Deserialize))]
 pub struct Ranking {
 	pub messages: Vec<String>,
 	pub reactions: Vec<String>,

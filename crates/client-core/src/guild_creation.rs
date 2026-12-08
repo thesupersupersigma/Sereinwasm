@@ -6,6 +6,7 @@ use crate::{
 use model::{Id, Patch};
 
 #[derive(Clone, Debug, PartialEq, Eq)]
+#[cfg_attr(feature = "serde", derive(serde::Serialize, serde::Deserialize))]
 pub struct Request {
 	name: String,
 	icon: Option<String>,

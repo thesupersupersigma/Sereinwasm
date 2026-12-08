@@ -98,6 +98,7 @@ pub fn search_terms(query: &str) -> Result<SearchTerms, &'static str> {
 	};
 	Ok((content, filters))
 }
+#[cfg_attr(feature = "serde", derive(serde::Serialize, serde::Deserialize))]
 pub struct SearchHit {
 	pub id: Id,
 	pub channel: Id,
@@ -111,6 +112,7 @@ pub struct SearchHit {
 	pub forwarded: bool,
 	pub forward_origin: Option<crate::ForwardOrigin>,
 }
+#[cfg_attr(feature = "serde", derive(serde::Serialize, serde::Deserialize))]
 pub struct SearchPage {
 	pub hits: Vec<SearchHit>,
 	pub total: u64,

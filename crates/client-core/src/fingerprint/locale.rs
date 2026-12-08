@@ -96,6 +96,7 @@ fn nearest_discord_locale(tag: &str) -> &'static str {
 		.unwrap_or(FALLBACK_LOCALE)
 }
 
+#[cfg_attr(feature = "serde", derive(serde::Serialize, serde::Deserialize))]
 struct Identity {
 	locale: String,
 	accept_language: String,

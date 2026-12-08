@@ -26,6 +26,7 @@ pub const MODE_BITS: u32 = OPT_IN_CHANNELS_ON | OPT_IN_CHANNELS_OFF;
 pub const MAX_CHANNELS: usize = 500;
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
+#[cfg_attr(feature = "serde", derive(serde::Serialize, serde::Deserialize))]
 pub enum Change {
 	/// Add a channel or category to the channel list, or remove it.
 	List { channel: Id, listed: bool },
@@ -35,6 +36,7 @@ pub enum Change {
 
 /// The complete flags this write sets: the guild flags and each changed channel override.
 #[derive(Clone, Debug, PartialEq, Eq)]
+#[cfg_attr(feature = "serde", derive(serde::Serialize, serde::Deserialize))]
 pub struct Write {
 	pub guild: Id,
 	pub flags: Option<u32>,
@@ -77,6 +79,7 @@ impl Write {
 
 /// The newest known guild flags and the pending write's channel overrides.
 #[derive(Clone, Debug, PartialEq, Eq)]
+#[cfg_attr(feature = "serde", derive(serde::Serialize, serde::Deserialize))]
 pub struct Base {
 	pub flags: u32,
 	pub channels: Vec<(Id, u32)>,
@@ -92,7 +95,24 @@ impl Base {
 /// Shared with the transport while a write is pending. `None` once a settings row with unknown
 /// flags arrived; the transport then refuses to send.
 pub type Latest = Arc<Mutex<Option<Base>>>;
+/// Over the bridge the sender's base is copied; later local rebases stay on that side.
+#[cfg(feature = "serde")]
+pub mod latest_wire {
+	use super::{Base, Latest};
+	use serde::{Deserialize, Deserializer, Serialize, Serializer};
+	use std::sync::{Arc, Mutex};
 
+	pub fn serialize<S: Serializer>(latest: &Latest, s: S) -> Result<S::Ok, S::Error> {
+		let base = latest.lock().unwrap_or_else(|poison| poison.into_inner());
+		base.serialize(s)
+	}
+
+	pub fn deserialize<'de, D: Deserializer<'de>>(d: D) -> Result<Latest, D::Error> {
+		Ok(Arc::new(Mutex::new(Option::<Base>::deserialize(d)?)))
+	}
+}
+
+#[cfg_attr(feature = "serde", derive(serde::Serialize, serde::Deserialize))]
 pub enum Event {
 	/// On success, the values actually sent.
 	Written {

@@ -4,6 +4,7 @@ use model::{Id, Message};
 
 /// One bounded starter fetch at a time; the result belongs to exactly one thread.
 #[derive(Default)]
+#[cfg_attr(feature = "serde", derive(serde::Serialize, serde::Deserialize))]
 pub struct Starter {
 	/// Loaded starter message, keyed by the thread it introduces.
 	pub loaded: Option<(Id, Message)>,

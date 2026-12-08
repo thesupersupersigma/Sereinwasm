@@ -4,6 +4,7 @@ use crate::{
 };
 use model::{Freshness, Id, SearchPage};
 
+#[cfg_attr(feature = "serde", derive(serde::Serialize, serde::Deserialize))]
 pub struct SearchView {
 	pub pins: bool,
 	/// Conversation the search was started from; results route back to it.
@@ -34,6 +35,7 @@ impl SearchView {
 			) as u32
 	}
 }
+#[cfg_attr(feature = "serde", derive(serde::Serialize, serde::Deserialize))]
 pub enum Outcome {
 	Page(SearchPage),
 	Pins(SearchPage),

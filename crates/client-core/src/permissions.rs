@@ -35,6 +35,7 @@ impl Clone for Permissions {
 		}
 	}
 }
+#[cfg_attr(feature = "serde", derive(serde::Serialize, serde::Deserialize))]
 pub enum Event {
 	Snapshot(p::Snapshot),
 	Guild(p::Guild),
@@ -48,17 +49,24 @@ pub enum Event {
 	},
 	Member {
 		guild: Id,
+		#[cfg_attr(feature = "serde", serde(with = "model::wire::patch"))]
 		roles: Patch<Vec<Id>>,
+		#[cfg_attr(feature = "serde", serde(with = "model::wire::patch"))]
 		timeout_until: Patch<i64>,
 	},
-	Members(Vec<(Id, Patch<Vec<Id>>, Patch<i64>)>),
+	Members(
+		#[cfg_attr(feature = "serde", serde(with = "model::wire::patch_triples"))]
+		Vec<(Id, Patch<Vec<Id>>, Patch<i64>)>,
+	),
 	Owner {
 		guild: Id,
+		#[cfg_attr(feature = "serde", serde(with = "model::wire::patch"))]
 		owner: Patch<Id>,
 	},
 	Channel {
 		channel: Id,
 		guild: Option<Id>,
+		#[cfg_attr(feature = "serde", serde(with = "model::wire::patch"))]
 		overwrites: Patch<Vec<p::Overwrite>>,
 	},
 	UnavailableGuild(Id),
@@ -622,6 +630,7 @@ impl State {
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
+#[cfg_attr(feature = "serde", derive(serde::Serialize, serde::Deserialize))]
 pub struct ChannelAccess {
 	hidden: bool,
 	muted: bool,

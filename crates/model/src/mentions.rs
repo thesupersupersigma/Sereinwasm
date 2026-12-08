@@ -2,6 +2,7 @@ use crate::{Id, User};
 pub const MAX_MENTIONS: usize = 100;
 
 #[derive(Clone, Debug, PartialEq, Eq)]
+#[cfg_attr(feature = "serde", derive(serde::Serialize, serde::Deserialize))]
 pub struct GameMention {
 	pub id: Id,
 	pub name: String,

@@ -6,6 +6,7 @@ use crate::{
 pub const MAX_BYTES: usize = 512 * 1024;
 pub const MAX_ROLES: usize = 512;
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+#[cfg_attr(feature = "serde", derive(serde::Serialize, serde::Deserialize))]
 pub struct Colors {
 	pub primary: u32,
 	pub secondary: Option<u32>,
@@ -25,6 +26,7 @@ impl Colors {
 	}
 }
 #[derive(Clone, Debug, PartialEq, Eq)]
+#[cfg_attr(feature = "serde", derive(serde::Serialize, serde::Deserialize))]
 pub struct Role {
 	pub id: Id,
 	pub name: String,
@@ -92,6 +94,7 @@ impl Role {
 	}
 }
 #[derive(Clone, Debug, PartialEq, Eq)]
+#[cfg_attr(feature = "serde", derive(serde::Serialize, serde::Deserialize))]
 pub struct Catalog {
 	pub guild: Id,
 	pub items: Vec<Role>,
@@ -129,6 +132,7 @@ impl Catalog {
 	}
 }
 #[derive(Clone, Debug, Default, PartialEq, Eq)]
+#[cfg_attr(feature = "serde", derive(serde::Serialize, serde::Deserialize))]
 pub struct Edit {
 	pub name: Option<String>,
 	pub colors: Option<Colors>,
@@ -136,7 +140,9 @@ pub struct Edit {
 	pub permission_mask: u128,
 	pub hoist: Option<bool>,
 	pub mentionable: Option<bool>,
+	#[cfg_attr(feature = "serde", serde(with = "crate::wire::patch"))]
 	pub icon: Patch<String>,
+	#[cfg_attr(feature = "serde", serde(with = "crate::wire::patch"))]
 	pub unicode_emoji: Patch<String>,
 }
 impl Edit {
@@ -241,6 +247,7 @@ impl Edit {
 	}
 }
 #[derive(Clone)]
+#[cfg_attr(feature = "serde", derive(serde::Serialize, serde::Deserialize))]
 pub enum Action {
 	Load,
 	Create(Edit),
@@ -271,6 +278,7 @@ impl Action {
 		}
 	}
 }
+#[cfg_attr(feature = "serde", derive(serde::Serialize, serde::Deserialize))]
 pub enum Result {
 	Catalog {
 		catalog: Catalog,

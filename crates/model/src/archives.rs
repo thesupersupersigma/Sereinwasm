@@ -3,16 +3,19 @@ use crate::{Channel, Id};
 pub const PAGE_SIZE: usize = 25;
 pub const MAX_BYTES: usize = 64 * 1024;
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
+#[cfg_attr(feature = "serde", derive(serde::Serialize, serde::Deserialize))]
 pub enum Kind {
 	Public,
 	Private,
 	JoinedPrivate,
 }
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
+#[cfg_attr(feature = "serde", derive(serde::Serialize, serde::Deserialize))]
 pub enum Cursor {
 	Time(i128),
 	Id(Id),
 }
+#[cfg_attr(feature = "serde", derive(serde::Serialize, serde::Deserialize))]
 pub struct Page {
 	pub threads: Vec<Channel>,
 	pub next: Option<Cursor>,

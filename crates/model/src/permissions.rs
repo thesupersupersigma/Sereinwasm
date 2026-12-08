@@ -48,6 +48,7 @@ pub const MAX_MEMBER_ROLES: usize = 512;
 pub const MAX_OVERWRITES: usize = 1000;
 
 #[derive(Clone, Debug, PartialEq, Eq)]
+#[cfg_attr(feature = "serde", derive(serde::Serialize, serde::Deserialize))]
 pub struct Role {
 	pub id: Id,
 	pub bits: u128,
@@ -80,6 +81,7 @@ impl Role {
 	}
 }
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
+#[cfg_attr(feature = "serde", derive(serde::Serialize, serde::Deserialize))]
 pub struct Overwrite {
 	pub id: Id,
 	pub kind: u8,
@@ -166,12 +168,14 @@ fn murmur3(bytes: &[u8]) -> u32 {
 }
 
 #[derive(Clone, Debug, PartialEq, Eq)]
+#[cfg_attr(feature = "serde", derive(serde::Serialize, serde::Deserialize))]
 pub struct Member {
 	pub roles: Vec<Id>,
 	/// UTC Unix seconds; None represents an explicitly absent timeout.
 	pub timeout_until: Option<i64>,
 }
 #[derive(Clone, Debug, PartialEq, Eq)]
+#[cfg_attr(feature = "serde", derive(serde::Serialize, serde::Deserialize))]
 pub struct Guild {
 	pub id: Id,
 	pub owner: Option<Id>,
@@ -179,6 +183,7 @@ pub struct Guild {
 	pub member: Option<Member>,
 }
 #[derive(Clone, Debug, PartialEq, Eq)]
+#[cfg_attr(feature = "serde", derive(serde::Serialize, serde::Deserialize))]
 pub struct Channel {
 	pub id: Id,
 	pub guild: Id,
@@ -186,6 +191,7 @@ pub struct Channel {
 	pub overwrites: Option<Vec<Overwrite>>,
 }
 #[derive(Clone, Debug, Default, PartialEq, Eq)]
+#[cfg_attr(feature = "serde", derive(serde::Serialize, serde::Deserialize))]
 pub struct Snapshot {
 	pub guilds: Vec<Guild>,
 	pub channels: Vec<Channel>,

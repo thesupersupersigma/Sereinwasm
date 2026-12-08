@@ -3,6 +3,7 @@ use crate::Id;
 
 pub const MAX_GUILDS: usize = 4096;
 #[derive(Clone, Debug, PartialEq, Eq)]
+#[cfg_attr(feature = "serde", derive(serde::Serialize, serde::Deserialize))]
 pub struct Snapshot {
 	/// Service enum: 0 defaults to non-friends, 1 disabled, 2 non-friends, 3 all.
 	pub spam_filter: u32,
@@ -85,6 +86,7 @@ impl Snapshot {
 	}
 }
 #[derive(Clone, Debug, PartialEq, Eq)]
+#[cfg_attr(feature = "serde", derive(serde::Serialize, serde::Deserialize))]
 pub enum Change {
 	AllowAllDms { guilds: Vec<Id>, enabled: bool },
 	FilterAllRequests { guilds: Vec<Id>, enabled: bool },

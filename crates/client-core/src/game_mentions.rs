@@ -4,6 +4,7 @@ pub const MAX_GAMES: usize = 65_536;
 pub const MAX_BYTES: usize = 16 * 1024 * 1024;
 
 #[derive(Default, Clone, Copy, PartialEq, Eq)]
+#[cfg_attr(feature = "serde", derive(serde::Serialize, serde::Deserialize))]
 pub enum Status {
 	#[default]
 	Idle,

@@ -2,6 +2,7 @@ use crate::{Channel, Id};
 
 /// Which device-local shortcut list a channel belongs to.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord, Hash)]
+#[cfg_attr(feature = "serde", derive(serde::Serialize, serde::Deserialize))]
 pub enum Shortcut {
 	Pinned,
 	Favorite,
@@ -9,6 +10,7 @@ pub enum Shortcut {
 
 /// Outcome of one shortcut write.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
+#[cfg_attr(feature = "serde", derive(serde::Serialize, serde::Deserialize))]
 pub enum PreferenceEdit {
 	Unchanged,
 	Changed,

@@ -26,6 +26,7 @@ const LOST: Duration = Duration::from_secs(30);
 const MAX_FAILED: usize = 64;
 
 /// What one bounded read of a thread's card returns.
+#[cfg_attr(feature = "serde", derive(serde::Serialize, serde::Deserialize))]
 pub struct Loaded {
 	/// The thread channel, when this session had not loaded it.
 	pub channel: Option<Channel>,

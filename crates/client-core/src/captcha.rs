@@ -5,10 +5,23 @@ use zeroize::Zeroizing;
 
 pub const LIFETIME: Duration = Duration::from_secs(300);
 #[derive(Clone)]
+#[cfg_attr(feature = "serde", derive(serde::Serialize, serde::Deserialize))]
 pub struct Challenge {
 	sitekey: String,
+	#[cfg_attr(
+		feature = "serde",
+		serde(with = "model::wire::zeroizing_option_string")
+	)]
 	rqdata: Zeroizing<Option<String>>,
+	#[cfg_attr(
+		feature = "serde",
+		serde(with = "model::wire::zeroizing_option_string")
+	)]
 	rqtoken: Zeroizing<Option<String>>,
+	#[cfg_attr(
+		feature = "serde",
+		serde(with = "model::wire::zeroizing_option_string")
+	)]
 	session_id: Zeroizing<Option<String>>,
 	invisible: bool,
 }
@@ -74,7 +87,10 @@ impl fmt::Debug for Challenge {
 		f.write_str("Challenge([REDACTED])")
 	}
 }
-pub struct Solution(Zeroizing<String>);
+#[cfg_attr(feature = "serde", derive(serde::Serialize, serde::Deserialize))]
+pub struct Solution(
+	#[cfg_attr(feature = "serde", serde(with = "model::wire::zeroizing_string"))] Zeroizing<String>,
+);
 impl Solution {
 	pub fn new(value: String) -> Option<Self> {
 		let value = Zeroizing::new(value);
@@ -88,9 +104,11 @@ impl fmt::Debug for Solution {
 }
 /// A sign-in challenge the user solved. No session exists yet, so it names no write target;
 /// the sign-in flow that asked for it replays its one request.
+#[cfg_attr(feature = "serde", derive(serde::Serialize, serde::Deserialize))]
 pub struct Solved {
 	challenge: Challenge,
 	solution: Solution,
+	#[cfg_attr(feature = "serde", serde(with = "model::wire::instant"))]
 	expires: Instant,
 }
 impl Solved {
@@ -115,15 +133,18 @@ impl Solved {
 	}
 }
 /// Constructed only after matching the outstanding state request; consumed once.
+#[cfg_attr(feature = "serde", derive(serde::Serialize, serde::Deserialize))]
 pub struct Retry {
 	pub(crate) target: Target,
 	pub(crate) request: u64,
 	pub(crate) challenge: Challenge,
 	pub(crate) solution: Solution,
+	#[cfg_attr(feature = "serde", serde(with = "model::wire::instant"))]
 	pub(crate) expires: Instant,
 }
 /// Identity of the single write a solved challenge may resume.
 #[derive(Clone, PartialEq, Eq)]
+#[cfg_attr(feature = "serde", derive(serde::Serialize, serde::Deserialize))]
 pub enum Target {
 	Invite {
 		code: String,
@@ -146,6 +167,7 @@ pub enum Target {
 }
 /// The user-visible flow a pending challenge belongs to.
 #[derive(Clone, Copy, PartialEq, Eq)]
+#[cfg_attr(feature = "serde", derive(serde::Serialize, serde::Deserialize))]
 pub enum Verification {
 	Invite { request: u64 },
 	Friend { request: u64 },

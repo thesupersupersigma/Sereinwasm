@@ -13,6 +13,7 @@ pub const MAX_TAG_NAME: usize = 50;
 
 /// One tag a forum or media channel offers its posts.
 #[derive(Clone, Debug, PartialEq, Eq)]
+#[cfg_attr(feature = "serde", derive(serde::Serialize, serde::Deserialize))]
 pub struct Tag {
 	pub id: Id,
 	pub name: String,
@@ -25,6 +26,7 @@ pub struct Tag {
 
 /// How a forum lays out its posts by default.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+#[cfg_attr(feature = "serde", derive(serde::Serialize, serde::Deserialize))]
 pub enum Layout {
 	#[default]
 	List,
@@ -33,6 +35,7 @@ pub enum Layout {
 
 /// Which posts a forum lists first by default.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+#[cfg_attr(feature = "serde", derive(serde::Serialize, serde::Deserialize))]
 pub enum Sort {
 	#[default]
 	Activity,
@@ -42,6 +45,7 @@ pub enum Sort {
 /// Forum metadata carried by a container (the tags it offers and its post defaults) or by a
 /// post (the tags applied to it).
 #[derive(Clone, Debug, Default, PartialEq, Eq)]
+#[cfg_attr(feature = "serde", derive(serde::Serialize, serde::Deserialize))]
 pub struct Tags {
 	pub available: Vec<Tag>,
 	pub applied: Vec<Id>,
@@ -79,6 +83,7 @@ impl Tags {
 
 /// What a post card shows of its starter message.
 #[derive(Clone, Debug, Default, PartialEq, Eq)]
+#[cfg_attr(feature = "serde", derive(serde::Serialize, serde::Deserialize))]
 pub struct Starter {
 	/// The first image, from an attachment or an embed.
 	pub image: Option<EmbedMedia>,
@@ -101,6 +106,7 @@ impl Starter {
 	}
 }
 
+#[cfg_attr(feature = "serde", derive(serde::Serialize, serde::Deserialize))]
 pub struct Page {
 	pub threads: Vec<Channel>,
 	pub more: bool,
@@ -150,11 +156,13 @@ impl Page {
 }
 
 /// One recent page reduced to IDs and an inert latest-message preview.
+#[cfg_attr(feature = "serde", derive(serde::Serialize, serde::Deserialize))]
 pub struct Summary {
 	pub messages: Vec<Id>,
 	pub latest: Option<Latest>,
 	pub complete: bool,
 }
+#[cfg_attr(feature = "serde", derive(serde::Serialize, serde::Deserialize))]
 pub struct Latest {
 	pub id: Id,
 	pub channel: Id,

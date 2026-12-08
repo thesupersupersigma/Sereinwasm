@@ -5,6 +5,7 @@ use crate::{
 use model::{Freshness, Id, Reaction, ReactionEmoji, User};
 use std::collections::BTreeSet;
 
+#[cfg_attr(feature = "serde", derive(serde::Serialize, serde::Deserialize))]
 pub enum Command {
 	Read {
 		channel: Id,
@@ -26,6 +27,7 @@ pub enum Command {
 		request: u64,
 	},
 }
+#[cfg_attr(feature = "serde", derive(serde::Serialize, serde::Deserialize))]
 pub enum Event {
 	Delta {
 		channel: Id,
@@ -68,6 +70,7 @@ pub const REACTION_USER_PAGE: usize = 100;
 pub const MAX_REACTION_USERS: usize = 1_000;
 pub const MAX_REACTION_USER_BYTES: usize = 256 * 1024;
 
+#[cfg_attr(feature = "serde", derive(serde::Serialize, serde::Deserialize))]
 pub struct ReactionUsers {
 	pub channel: Id,
 	pub message: Id,

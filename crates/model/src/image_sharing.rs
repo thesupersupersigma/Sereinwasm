@@ -2,6 +2,7 @@ use crate::Id;
 
 /// Public artwork selected for an ordinary image attachment or a named Markdown link.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
+#[cfg_attr(feature = "serde", derive(serde::Serialize, serde::Deserialize))]
 pub enum ImageShare {
 	Emoji { id: Id, animated: bool },
 	Sticker { id: Id, format_type: u8 },

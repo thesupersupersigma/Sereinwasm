@@ -9,6 +9,7 @@ pub const MAX_NAME_CHARS: usize = 100;
 pub const MAX_HEAP_BYTES: usize = 128 * 1024;
 
 #[derive(Clone, Debug, Default, PartialEq, Eq)]
+#[cfg_attr(feature = "serde", derive(serde::Serialize, serde::Deserialize))]
 pub struct Folder {
 	pub id: Option<u64>,
 	pub guild_ids: Vec<Id>,
@@ -17,6 +18,7 @@ pub struct Folder {
 }
 
 #[derive(Clone, Debug, Default, PartialEq, Eq)]
+#[cfg_attr(feature = "serde", derive(serde::Serialize, serde::Deserialize))]
 pub struct Settings {
 	pub folders: Vec<Folder>,
 	pub version: u64,

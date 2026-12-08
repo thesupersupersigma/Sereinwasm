@@ -90,6 +90,7 @@ impl Poll {
 	}
 }
 #[derive(Clone, Debug, PartialEq, Eq)]
+#[cfg_attr(feature = "serde", derive(serde::Serialize, serde::Deserialize))]
 pub struct Create {
 	pub question: String,
 	pub answers: Vec<Media>,

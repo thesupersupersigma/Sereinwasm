@@ -11,6 +11,7 @@ pub const CACHE_RETENTION_DAYS: [u16; 5] = [7, 30, 90, 180, 365];
 
 /// The two image caches: conversation media, and small artwork reused everywhere.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
+#[cfg_attr(feature = "serde", derive(serde::Serialize, serde::Deserialize))]
 pub enum CachePartition {
 	Media = 0,
 	Artwork = 1,
@@ -18,6 +19,7 @@ pub enum CachePartition {
 
 /// Measured disk use of one cache partition.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+#[cfg_attr(feature = "serde", derive(serde::Serialize, serde::Deserialize))]
 pub struct CacheUsage {
 	pub bytes: u64,
 	pub files: usize,
@@ -25,6 +27,7 @@ pub struct CacheUsage {
 
 /// Bytes and file count one disk cache may hold.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
+#[cfg_attr(feature = "serde", derive(serde::Serialize, serde::Deserialize))]
 pub struct DiskLimit {
 	pub bytes: u64,
 	pub files: usize,

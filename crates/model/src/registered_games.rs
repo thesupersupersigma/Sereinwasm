@@ -78,6 +78,7 @@ pub fn stopped(games: &mut [RegisteredGame], executable: &str, now_ms: u64) {
 
 /// The game a local process scan currently reports, shown as "Current Game".
 #[derive(Clone, Debug, PartialEq, Eq)]
+#[cfg_attr(feature = "serde", derive(serde::Serialize, serde::Deserialize))]
 pub struct RunningGame {
 	pub executable: String,
 	pub name: String,

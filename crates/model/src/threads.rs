@@ -3,6 +3,7 @@
 
 /// The current account's membership of one thread.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
+#[cfg_attr(feature = "serde", derive(serde::Serialize, serde::Deserialize))]
 pub struct Member {
 	/// When the account joined, in Unix milliseconds; orders the channel-list rows.
 	pub joined: i64,
@@ -18,6 +19,7 @@ impl Member {
 
 /// Archive metadata of an active thread.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
+#[cfg_attr(feature = "serde", derive(serde::Serialize, serde::Deserialize))]
 pub struct Meta {
 	/// Inactivity in minutes after which the service archives the thread.
 	pub auto_archive_minutes: u32,
@@ -27,8 +29,10 @@ pub struct Meta {
 
 /// One thread's update. Absent membership keeps the known one; `Null` means the account left.
 #[derive(Clone, Debug, PartialEq, Eq)]
+#[cfg_attr(feature = "serde", derive(serde::Serialize, serde::Deserialize))]
 pub struct Change {
 	pub id: crate::Id,
+	#[cfg_attr(feature = "serde", serde(with = "crate::wire::patch"))]
 	pub member: crate::Patch<Member>,
 	pub meta: Option<Meta>,
 	/// Pinned to the top of its forum; `None` when the update carried no `flags`.
@@ -37,6 +41,7 @@ pub struct Change {
 
 /// What a thread row needs, as last reported.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+#[cfg_attr(feature = "serde", derive(serde::Serialize, serde::Deserialize))]
 pub struct Info {
 	pub member: Option<Member>,
 	pub meta: Option<Meta>,

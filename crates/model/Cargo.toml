@@ -4,6 +4,10 @@ version.workspace = true
 edition.workspace = true
 license.workspace = true
 
+[features]
+# Serialize/Deserialize on every entity, for the bridge wire protocol.
+serde = []
+
 [dependencies]
 web-time.workspace = true
 serde.workspace = true

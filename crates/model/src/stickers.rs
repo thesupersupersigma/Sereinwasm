@@ -85,6 +85,7 @@ pub fn valid_stickers(items: &Vec<Sticker>, max: usize) -> bool {
 			.all(|(i, s)| s.valid() && !items[..i].iter().any(|other| other.id == s.id))
 }
 #[derive(Clone, Debug, PartialEq, Eq)]
+#[cfg_attr(feature = "serde", derive(serde::Serialize, serde::Deserialize))]
 pub struct StickerPack {
 	pub id: Id,
 	pub name: String,

@@ -8,6 +8,7 @@ use model::{
 	server_admin::{Action, Emojis, Members, Query, Result as Outcome, Stickers, VoiceChange},
 };
 
+#[cfg_attr(feature = "serde", derive(serde::Serialize, serde::Deserialize))]
 pub struct Event {
 	pub guild: Id,
 	pub request: u64,
@@ -15,6 +16,7 @@ pub struct Event {
 }
 
 #[derive(Default)]
+#[cfg_attr(feature = "serde", derive(serde::Serialize, serde::Deserialize))]
 pub struct View {
 	webhook_url: Option<model::server_integrations::WebhookUrl>,
 	pub audit_log: Option<model::server_audit_log::Page>,

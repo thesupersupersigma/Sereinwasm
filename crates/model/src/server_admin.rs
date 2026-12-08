@@ -12,27 +12,32 @@ pub const MAX_TIMEOUT_SECONDS: u32 = 28 * 86_400;
 /// A ban deletes at most the member's last seven days of messages.
 pub const MAX_BAN_DELETE_SECONDS: u32 = 7 * 86_400;
 #[derive(Clone)]
+#[cfg_attr(feature = "serde", derive(serde::Serialize, serde::Deserialize))]
 pub struct Emoji {
 	pub emoji: CustomEmoji,
 	pub uploader: Option<User>,
 }
 #[derive(Clone, Default)]
+#[cfg_attr(feature = "serde", derive(serde::Serialize, serde::Deserialize))]
 pub struct Emojis {
 	pub items: Vec<Emoji>,
 	pub static_limit: Option<usize>,
 	pub animated_limit: Option<usize>,
 }
 #[derive(Clone)]
+#[cfg_attr(feature = "serde", derive(serde::Serialize, serde::Deserialize))]
 pub struct Sticker {
 	pub sticker: crate::Sticker,
 	pub uploader: Option<User>,
 }
 #[derive(Clone, Default)]
+#[cfg_attr(feature = "serde", derive(serde::Serialize, serde::Deserialize))]
 pub struct Stickers {
 	pub items: Vec<Sticker>,
 	pub limit: Option<usize>,
 }
 #[derive(Clone)]
+#[cfg_attr(feature = "serde", derive(serde::Serialize, serde::Deserialize))]
 pub struct Member {
 	pub user: User,
 	pub nick: Option<String>,
@@ -45,11 +50,13 @@ pub struct Member {
 	pub timeout_until: Option<i128>,
 }
 #[derive(Clone)]
+#[cfg_attr(feature = "serde", derive(serde::Serialize, serde::Deserialize))]
 pub struct Role {
 	pub role: permissions::Role,
 	pub managed: bool,
 }
 #[derive(Clone, Default)]
+#[cfg_attr(feature = "serde", derive(serde::Serialize, serde::Deserialize))]
 pub struct Members {
 	pub items: Vec<Member>,
 	pub roles: Vec<Role>,
@@ -59,11 +66,13 @@ pub struct Members {
 	pub show_in_channel_list: Option<bool>,
 }
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
+#[cfg_attr(feature = "serde", derive(serde::Serialize, serde::Deserialize))]
 pub struct Cursor {
 	pub user: Id,
 	pub joined_at: i64,
 }
 #[derive(Clone, Debug, PartialEq, Eq)]
+#[cfg_attr(feature = "serde", derive(serde::Serialize, serde::Deserialize))]
 pub struct Query {
 	pub search: String,
 	pub sort: u8,
@@ -92,11 +101,13 @@ impl Query {
 	}
 }
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
+#[cfg_attr(feature = "serde", derive(serde::Serialize, serde::Deserialize))]
 pub enum VoiceChange {
 	Move(Option<Id>),
 	Mute(bool),
 }
 #[derive(Clone)]
+#[cfg_attr(feature = "serde", derive(serde::Serialize, serde::Deserialize))]
 pub enum Action {
 	Voice {
 		user: Id,
@@ -295,6 +306,7 @@ impl Action {
 		}
 	}
 }
+#[cfg_attr(feature = "serde", derive(serde::Serialize, serde::Deserialize))]
 pub enum Result {
 	VoiceUpdated(Id),
 	WebhookUrl(crate::server_integrations::WebhookUrl),

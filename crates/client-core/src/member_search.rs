@@ -5,6 +5,7 @@ use model::{Id, Member};
 pub const LIMIT: usize = 100;
 pub const MAX_BYTES: usize = 128 * 1024;
 #[derive(Clone, Debug, PartialEq, Eq)]
+#[cfg_attr(feature = "serde", derive(serde::Serialize, serde::Deserialize))]
 pub struct Request {
 	pub guild: Id,
 	pub channel: Id,
@@ -37,6 +38,7 @@ impl Request {
 	}
 }
 #[derive(Default)]
+#[cfg_attr(feature = "serde", derive(serde::Serialize, serde::Deserialize))]
 pub struct View {
 	pub request: Option<Request>,
 	pub rows: Vec<Member>,

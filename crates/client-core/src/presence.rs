@@ -7,12 +7,18 @@ pub const MAX_DIRECT_PRESENCE_BYTES: usize = 512 * 1024;
 pub const MAX_LOCAL_GAME_ACTIVITY_BYTES: usize = 4 * 1024;
 
 #[derive(Clone)]
+#[cfg_attr(feature = "serde", derive(serde::Serialize, serde::Deserialize))]
 pub struct Update {
 	pub user: Id,
+	#[cfg_attr(feature = "serde", serde(with = "model::wire::patch"))]
 	pub avatar: Patch<String>,
+	#[cfg_attr(feature = "serde", serde(with = "model::wire::patch"))]
 	pub status: Patch<String>,
+	#[cfg_attr(feature = "serde", serde(with = "model::wire::patch"))]
 	pub custom_status: Patch<String>,
+	#[cfg_attr(feature = "serde", serde(with = "model::wire::patch"))]
 	pub activities: Patch<Vec<RichActivity>>,
+	#[cfg_attr(feature = "serde", serde(with = "model::wire::patch"))]
 	pub clients: Patch<ClientPlatforms>,
 }
 impl Update {
@@ -1251,8 +1257,10 @@ mod tests {
 	}
 	fn direct_update(
 		user: u64,
-		status: Patch<String>,
-		activities: Patch<Vec<RichActivity>>,
+		#[cfg_attr(feature = "serde", serde(with = "model::wire::patch"))] status: Patch<String>,
+		#[cfg_attr(feature = "serde", serde(with = "model::wire::patch"))] activities: Patch<
+			Vec<RichActivity>,
+		>,
 	) -> Update {
 		Update {
 			user: Id(user),

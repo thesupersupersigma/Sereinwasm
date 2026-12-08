@@ -47,6 +47,7 @@ fn replace_id_set(
 }
 
 #[derive(Clone, PartialEq, Eq)]
+#[cfg_attr(feature = "serde", derive(serde::Serialize, serde::Deserialize))]
 pub enum Action {
 	LoadNote(Id),
 	Note {
@@ -154,6 +155,7 @@ pub fn challengeable(action: &Action) -> bool {
 	challenge_target(action).is_some()
 }
 
+#[cfg_attr(feature = "serde", derive(serde::Serialize, serde::Deserialize))]
 pub enum Event {
 	DmOpened {
 		user: Id,

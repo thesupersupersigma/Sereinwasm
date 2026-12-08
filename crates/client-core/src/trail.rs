@@ -1,6 +1,7 @@
 use model::Id;
 
 #[derive(Clone, Copy, PartialEq, Eq)]
+#[cfg_attr(feature = "serde", derive(serde::Serialize, serde::Deserialize))]
 pub(super) enum Place {
 	Home,
 	Channel(Id),
@@ -8,6 +9,7 @@ pub(super) enum Place {
 
 #[doc(hidden)]
 #[derive(Default)]
+#[cfg_attr(feature = "serde", derive(serde::Serialize, serde::Deserialize))]
 pub struct Trail {
 	places: Vec<Place>,
 	cursor: usize,

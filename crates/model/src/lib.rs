@@ -59,6 +59,8 @@ pub use reactions::*;
 mod search;
 pub use gifs::*;
 pub use search::*;
+#[cfg(feature = "serde")]
+pub mod wire;
 use serde::{Deserialize, Deserializer, Serialize, Serializer};
 use std::{fmt, str::FromStr};
 
@@ -200,6 +202,7 @@ pub enum AccountKind {
 /// Locally remembered account for the switcher: identity only, never a token.
 /// Tokens stay in the OS credential store under their own per-account entry.
 #[derive(Clone, Debug, PartialEq, Eq)]
+#[cfg_attr(feature = "serde", derive(serde::Serialize, serde::Deserialize))]
 pub struct SavedAccount {
 	pub id: Id,
 	pub name: String,
@@ -311,6 +314,7 @@ impl JoinedTarget {
 	}
 }
 #[derive(Clone)]
+#[cfg_attr(feature = "serde", derive(serde::Serialize, serde::Deserialize))]
 pub struct InvitePreview {
 	pub guild: Option<Id>,
 	pub channel: Option<Id>,
@@ -333,6 +337,7 @@ impl InvitePreview {
 	}
 }
 #[derive(Clone, PartialEq, Eq)]
+#[cfg_attr(feature = "serde", derive(serde::Serialize, serde::Deserialize))]
 pub struct Guild {
 	/// Service default: 0 = all messages, 1 = mentions; absent/invalid stays unknown.
 	pub default_message_notifications: Option<u8>,
@@ -368,14 +373,20 @@ impl Guild {
 	}
 }
 #[derive(Clone)]
+#[cfg_attr(feature = "serde", derive(serde::Serialize, serde::Deserialize))]
 pub struct GuildPatch {
+	#[cfg_attr(feature = "serde", serde(with = "crate::wire::patch"))]
 	pub default_message_notifications: Patch<u8>,
 	pub id: Id,
+	#[cfg_attr(feature = "serde", serde(with = "crate::wire::patch"))]
 	pub name: Patch<String>,
+	#[cfg_attr(feature = "serde", serde(with = "crate::wire::patch"))]
 	pub icon: Patch<String>,
+	#[cfg_attr(feature = "serde", serde(with = "crate::wire::patch"))]
 	pub banner: Patch<String>,
 }
 #[derive(Clone, PartialEq, Eq)]
+#[cfg_attr(feature = "serde", derive(serde::Serialize, serde::Deserialize))]
 pub struct Channel {
 	/// Group DM icon hash; absent for groups using the default icon.
 	pub icon: Option<String>,
@@ -415,22 +426,34 @@ impl Channel {
 	}
 }
 #[derive(Clone)]
+#[cfg_attr(feature = "serde", derive(serde::Serialize, serde::Deserialize))]
 pub struct ChannelPatch {
+	#[cfg_attr(feature = "serde", serde(with = "crate::wire::patch"))]
 	pub icon: Patch<String>,
+	#[cfg_attr(feature = "serde", serde(with = "crate::wire::patch"))]
 	pub last_message: Patch<Id>,
 	pub id: Id,
+	#[cfg_attr(feature = "serde", serde(with = "crate::wire::patch"))]
 	pub name: Patch<String>,
+	#[cfg_attr(feature = "serde", serde(with = "crate::wire::patch"))]
 	pub parent_id: Patch<Id>,
+	#[cfg_attr(feature = "serde", serde(with = "crate::wire::patch"))]
 	pub position: Patch<i32>,
+	#[cfg_attr(feature = "serde", serde(with = "crate::wire::patch"))]
 	pub kind: Patch<u8>,
+	#[cfg_attr(feature = "serde", serde(with = "crate::wire::patch"))]
 	pub message_count: Patch<u32>,
 	/// Null clears a limit; zero arrives as Null.
+	#[cfg_attr(feature = "serde", serde(with = "crate::wire::patch"))]
 	pub user_limit: Patch<u16>,
 	/// Null clears the bitrate; zero arrives as Null.
+	#[cfg_attr(feature = "serde", serde(with = "crate::wire::patch"))]
 	pub bitrate: Patch<u32>,
 	/// Null arrives as a zero value.
+	#[cfg_attr(feature = "serde", serde(with = "crate::wire::patch"))]
 	pub slowmode: Patch<u16>,
 	/// Channel updates carry whole objects, so present tags replace the known ones.
+	#[cfg_attr(feature = "serde", serde(with = "crate::wire::patch"))]
 	pub tags: Patch<Box<forum::Tags>>,
 }
 /// The command invocation that produced an application response message.
@@ -463,6 +486,7 @@ impl ForwardOrigin {
 /// [Documented message flags](https://docs.discord.com/developers/resources/message#message-object)
 pub const HAS_THREAD: u64 = 1 << 5;
 #[derive(Clone, PartialEq, Eq)]
+#[cfg_attr(feature = "serde", derive(serde::Serialize, serde::Deserialize))]
 pub struct Message {
 	pub poll: Option<Box<polls::Poll>>,
 	pub sticker_items: Vec<Sticker>,
@@ -583,24 +607,38 @@ impl<'de, T: Deserialize<'de>> Deserialize<'de> for Patch<T> {
 	}
 }
 #[derive(Clone)]
+#[cfg_attr(feature = "serde", derive(serde::Serialize, serde::Deserialize))]
 pub struct MessagePatch {
+	#[cfg_attr(feature = "serde", serde(with = "crate::wire::patch"))]
 	pub poll: Patch<Option<Box<polls::Poll>>>,
+	#[cfg_attr(feature = "serde", serde(with = "crate::wire::patch"))]
 	pub sticker_items: Patch<Vec<Sticker>>,
+	#[cfg_attr(feature = "serde", serde(with = "crate::wire::patch"))]
 	pub flags: Patch<u64>,
+	#[cfg_attr(feature = "serde", serde(with = "crate::wire::patch"))]
 	pub components: Patch<Vec<Component>>,
+	#[cfg_attr(feature = "serde", serde(with = "crate::wire::patch"))]
 	pub application_id: Patch<Id>,
 	pub extra_content: ExtraContentPatch,
+	#[cfg_attr(feature = "serde", serde(with = "crate::wire::patch"))]
 	pub reactions: Patch<Vec<Reaction>>,
 	pub id: Id,
 	pub channel: Id,
+	#[cfg_attr(feature = "serde", serde(with = "crate::wire::patch"))]
 	pub content: Patch<String>,
+	#[cfg_attr(feature = "serde", serde(with = "crate::wire::patch"))]
 	pub mentions: Patch<Vec<User>>,
+	#[cfg_attr(feature = "serde", serde(with = "crate::wire::patch"))]
 	pub edited: Patch<i128>,
+	#[cfg_attr(feature = "serde", serde(with = "crate::wire::patch"))]
 	pub embeds: Patch<Vec<Embed>>,
+	#[cfg_attr(feature = "serde", serde(with = "crate::wire::patch"))]
 	pub embeds_suppressed: Patch<bool>,
+	#[cfg_attr(feature = "serde", serde(with = "crate::wire::patch"))]
 	pub attachments: Patch<Vec<Attachment>>,
 }
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
+#[cfg_attr(feature = "serde", derive(serde::Serialize, serde::Deserialize))]
 pub enum Freshness {
 	Loading,
 	Fresh,
@@ -608,6 +646,7 @@ pub enum Freshness {
 	Unavailable,
 }
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
+#[cfg_attr(feature = "serde", derive(serde::Serialize, serde::Deserialize))]
 pub enum Delivery {
 	Sending,
 	Confirmed,
@@ -618,6 +657,7 @@ pub enum Delivery {
 pub const MAX_RICH_ACTIVITIES: usize = 4;
 
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+#[cfg_attr(feature = "serde", derive(serde::Serialize, serde::Deserialize))]
 pub enum PresenceStatus {
 	#[default]
 	Online,
@@ -661,6 +701,7 @@ impl PresenceStatus {
 
 /// This account's chosen status. Discord settings are authoritative. A local row is only the fallback when that read fails.
 #[derive(Clone, Debug, Default, PartialEq, Eq)]
+#[cfg_attr(feature = "serde", derive(serde::Serialize, serde::Deserialize))]
 pub struct OwnPresence {
 	pub status: PresenceStatus,
 	pub custom_status: String,
@@ -675,6 +716,7 @@ impl OwnPresence {
 
 /// A service image reference, never permission to fetch an arbitrary external URL.
 #[derive(Clone, Debug, PartialEq, Eq)]
+#[cfg_attr(feature = "serde", derive(serde::Serialize, serde::Deserialize))]
 pub enum ActivityImage {
 	Asset { application: Id, asset: Id },
 	Proxy(String),
@@ -787,6 +829,7 @@ fn valid_activity_proxy_path(path: &str) -> bool {
 
 /// Bounded activity metadata. Secrets and actions are never retained.
 #[derive(Clone, Debug, PartialEq, Eq)]
+#[cfg_attr(feature = "serde", derive(serde::Serialize, serde::Deserialize))]
 pub struct RichActivity {
 	pub kind: u8,
 	pub name: String,
@@ -852,6 +895,7 @@ fn valid_presence_text(text: &str) -> bool {
 
 /// Fixed-size client session flags for an already-loaded user.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+#[cfg_attr(feature = "serde", derive(serde::Serialize, serde::Deserialize))]
 pub struct ClientPlatforms {
 	pub desktop: bool,
 	pub mobile: bool,
@@ -867,6 +911,7 @@ impl ClientPlatforms {
 
 /// Complete, bounded presence values for an already-loaded user.
 #[derive(Clone, Debug, PartialEq, Eq)]
+#[cfg_attr(feature = "serde", derive(serde::Serialize, serde::Deserialize))]
 pub struct MemberPresence {
 	pub user: Id,
 	pub status: Option<String>,
@@ -903,6 +948,7 @@ impl MemberPresence {
 
 /// Only the active member pane is retained; group rows and unloaded slots remain None.
 #[derive(Clone)]
+#[cfg_attr(feature = "serde", derive(serde::Serialize, serde::Deserialize))]
 pub struct Member {
 	pub roles: Vec<Id>,
 	pub user: User,
@@ -962,6 +1008,7 @@ impl Member {
 	}
 }
 #[derive(Clone)]
+#[cfg_attr(feature = "serde", derive(serde::Serialize, serde::Deserialize))]
 pub enum MemberSlot {
 	Person(Member),
 	/// Gateway group id: role snowflake, "online", or "offline".
@@ -978,6 +1025,7 @@ impl MemberSlot {
 }
 
 #[derive(Clone)]
+#[cfg_attr(feature = "serde", derive(serde::Serialize, serde::Deserialize))]
 pub struct MemberList {
 	pub guild: Option<Id>,
 	pub channel: Id,

@@ -4,18 +4,21 @@ use model::{Id, Message, MessagePatch, Patch};
 use std::collections::BTreeMap;
 
 #[derive(Default)]
+#[cfg_attr(feature = "serde", derive(serde::Serialize, serde::Deserialize))]
 pub struct MessageActions {
 	sequence: u64,
 	edits: BTreeMap<(Id, Id), Edit>,
 	pins: BTreeMap<(Id, Id), Pin>,
 	pub failed_edits: Vec<(Id, Id, String)>,
 }
+#[cfg_attr(feature = "serde", derive(serde::Serialize, serde::Deserialize))]
 struct Edit {
 	request: u64,
 	before: String,
 	after: String,
 	observed: bool,
 }
+#[cfg_attr(feature = "serde", derive(serde::Serialize, serde::Deserialize))]
 struct Pin {
 	request: u64,
 	value: bool,

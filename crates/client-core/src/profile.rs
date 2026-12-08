@@ -152,6 +152,7 @@ pub struct OwnServerProfile {
 
 /// The account's pending badge settings write.
 #[derive(Default)]
+#[cfg_attr(feature = "serde", derive(serde::Serialize, serde::Deserialize))]
 pub struct BadgeEditor {
 	pub saving: bool,
 	error: Option<&'static str>,

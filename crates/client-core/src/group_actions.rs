@@ -8,6 +8,7 @@ use model::{ChannelPatch, Id, Patch};
 
 pub const MAX_ICON_DATA_URI: usize = 22 + 4 * (256_usize * 1024).div_ceil(3);
 
+#[cfg_attr(feature = "serde", derive(serde::Serialize, serde::Deserialize))]
 pub enum Action {
 	Leave(Id),
 	AddRecipient {
@@ -17,6 +18,7 @@ pub enum Action {
 	Edit {
 		channel: Id,
 		name: Option<String>,
+		#[cfg_attr(feature = "serde", serde(with = "model::wire::patch"))]
 		icon: Patch<String>,
 	},
 }
@@ -60,6 +62,7 @@ impl Action {
 			}
 	}
 }
+#[cfg_attr(feature = "serde", derive(serde::Serialize, serde::Deserialize))]
 pub enum Event {
 	Written {
 		channel: Id,
@@ -68,6 +71,7 @@ pub enum Event {
 	},
 }
 #[derive(Clone, Copy)]
+#[cfg_attr(feature = "serde", derive(serde::Serialize, serde::Deserialize))]
 enum PendingKind {
 	Leave,
 	Edit { renaming: bool },
@@ -75,6 +79,7 @@ enum PendingKind {
 }
 
 #[derive(Clone, Copy)]
+#[cfg_attr(feature = "serde", derive(serde::Serialize, serde::Deserialize))]
 struct Pending {
 	channel: Id,
 	request: u64,

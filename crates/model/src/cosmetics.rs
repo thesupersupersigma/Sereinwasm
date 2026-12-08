@@ -66,6 +66,7 @@ impl CosmeticPreferences {
 }
 
 #[derive(Clone, Debug, PartialEq, Eq)]
+#[cfg_attr(feature = "serde", derive(serde::Serialize, serde::Deserialize))]
 pub struct AvatarDecoration {
 	/// Preset hash; `a_` marks an animated preset.
 	pub asset: String,
@@ -89,6 +90,7 @@ impl AvatarDecoration {
 
 /// Named nameplate backgrounds. Colors were observed in the official mobile client.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
+#[cfg_attr(feature = "serde", derive(serde::Serialize, serde::Deserialize))]
 pub enum NameplatePalette {
 	None,
 	Crimson,
@@ -159,6 +161,7 @@ pub fn valid_nameplate_asset(asset: &str) -> bool {
 }
 
 #[derive(Clone, Debug, PartialEq, Eq)]
+#[cfg_attr(feature = "serde", derive(serde::Serialize, serde::Deserialize))]
 pub struct Nameplate {
 	pub asset: String,
 	pub sku: Id,
@@ -187,6 +190,7 @@ impl Nameplate {
 /// A Nitro display name style. Unofficial: `display_name_styles` on user and member objects,
 /// as the official web client reads it. Fonts and effects are the client's numeric IDs.
 #[derive(Clone, Debug, Default, PartialEq, Eq)]
+#[cfg_attr(feature = "serde", derive(serde::Serialize, serde::Deserialize))]
 pub struct NameStyle {
 	pub font: u32,
 	pub effect: NameEffect,
@@ -203,6 +207,7 @@ impl NameStyle {
 }
 /// The official client's display name effects.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+#[cfg_attr(feature = "serde", derive(serde::Serialize, serde::Deserialize))]
 pub enum NameEffect {
 	#[default]
 	Solid,
@@ -232,6 +237,7 @@ impl NameEffect {
 
 /// Equipped user or server-member cosmetics shown wherever the user appears.
 #[derive(Clone, Debug, Default, PartialEq, Eq)]
+#[cfg_attr(feature = "serde", derive(serde::Serialize, serde::Deserialize))]
 pub struct Cosmetics {
 	pub decoration: Option<AvatarDecoration>,
 	pub nameplate: Option<Nameplate>,
@@ -260,6 +266,7 @@ impl Cosmetics {
 
 /// Profile effect artwork addressed by a CDN content hash.
 #[derive(Clone, Debug, PartialEq, Eq)]
+#[cfg_attr(feature = "serde", derive(serde::Serialize, serde::Deserialize))]
 pub struct EffectAsset {
 	/// `/media/v1/collectibles-shop/` instead of `/assets/content/`.
 	pub shop: bool,
@@ -306,6 +313,7 @@ impl EffectAsset {
 
 /// One timed layer on the 450 x 880 effect canvas.
 #[derive(Clone, Debug, PartialEq, Eq)]
+#[cfg_attr(feature = "serde", derive(serde::Serialize, serde::Deserialize))]
 pub struct EffectLayer {
 	pub asset: EffectAsset,
 	pub looping: bool,
@@ -352,6 +360,7 @@ impl EffectLayer {
 }
 
 #[derive(Clone, Debug, PartialEq, Eq)]
+#[cfg_attr(feature = "serde", derive(serde::Serialize, serde::Deserialize))]
 pub struct ProfileEffect {
 	pub sku: Id,
 	pub title: String,
@@ -395,6 +404,7 @@ impl ProfileEffect {
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
+#[cfg_attr(feature = "serde", derive(serde::Serialize, serde::Deserialize))]
 pub enum FrameLayerKind {
 	/// Pinned to the top or bottom edge, overflowing outward.
 	Staple,
@@ -404,12 +414,14 @@ pub enum FrameLayerKind {
 	Border,
 }
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
+#[cfg_attr(feature = "serde", derive(serde::Serialize, serde::Deserialize))]
 pub enum FrameAnchor {
 	Top,
 	Bottom,
 	Center,
 }
 #[derive(Clone, Debug, PartialEq, Eq)]
+#[cfg_attr(feature = "serde", derive(serde::Serialize, serde::Deserialize))]
 pub struct FrameLayer {
 	pub id: Id,
 	pub kind: FrameLayerKind,
@@ -426,6 +438,7 @@ impl FrameLayer {
 
 /// Decoration around a profile card, authored for a card `inner_width` units wide.
 #[derive(Clone, Debug, PartialEq, Eq)]
+#[cfg_attr(feature = "serde", derive(serde::Serialize, serde::Deserialize))]
 pub struct ProfileFrame {
 	pub sku: Id,
 	pub label: String,

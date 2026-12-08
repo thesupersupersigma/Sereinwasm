@@ -2,6 +2,7 @@ use crate::{Message, User};
 
 /// One styled run of a service-generated message description.
 #[derive(Clone, PartialEq, Eq)]
+#[cfg_attr(feature = "serde", derive(serde::Serialize, serde::Deserialize))]
 pub struct Segment {
 	pub text: String,
 	/// Names and values shown in the strong text colour, like Discord's system rows.
@@ -14,6 +15,7 @@ pub struct Segment {
 
 /// UI-neutral description of a system message; never inferred from message text.
 #[derive(Clone, PartialEq, Eq)]
+#[cfg_attr(feature = "serde", derive(serde::Serialize, serde::Deserialize))]
 pub struct SystemMessage {
 	/// The English description.
 	pub segments: Vec<Segment>,

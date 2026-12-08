@@ -89,6 +89,7 @@ const REJECTED_SMALL_COMMAND_BYTES: usize = 64 * 1024;
 pub const SENDING_TOO_FAST: auth::Failure =
 	auth::Failure::ProtocolAt("Sending too fast; message was not sent");
 
+#[cfg_attr(feature = "serde", derive(serde::Serialize, serde::Deserialize))]
 pub enum Command {
 	Polls(polls::Request),
 	StickerPacks,
@@ -152,6 +153,7 @@ pub enum Command {
 	ChannelList {
 		request: u64,
 		write: Box<channel_list::Write>,
+		#[cfg_attr(feature = "serde", serde(with = "crate::channel_list::latest_wire"))]
 		latest: channel_list::Latest,
 	},
 	UserAction {
@@ -362,6 +364,7 @@ pub enum Command {
 		pinned: bool,
 	},
 }
+#[cfg_attr(feature = "serde", derive(serde::Serialize, serde::Deserialize))]
 pub struct Startup {
 	/// Discord's `premium_type`: 0 none, 1 Nitro Classic, 2 Nitro, 3 Nitro Basic.
 	pub premium_type: u8,
@@ -439,6 +442,21 @@ impl PreparedStartup {
 		self.bytes
 	}
 }
+/// Sent as its `Startup`; the receiver validates and rebuilds the permission mirror.
+#[cfg(feature = "serde")]
+impl serde::Serialize for PreparedStartup {
+	fn serialize<S: serde::Serializer>(&self, s: S) -> Result<S::Ok, S::Error> {
+		self.data.serialize(s)
+	}
+}
+#[cfg(feature = "serde")]
+impl<'de> serde::Deserialize<'de> for PreparedStartup {
+	fn deserialize<D: serde::Deserializer<'de>>(d: D) -> Result<Self, D::Error> {
+		Startup::deserialize(d)?
+			.prepare()
+			.map_err(|failure| serde::de::Error::custom(failure.label()))
+	}
+}
 impl std::ops::Deref for PreparedStartup {
 	type Target = Startup;
 	fn deref(&self) -> &Startup {
@@ -497,10 +515,12 @@ fn prepare_navigation(
 	}
 	Ok(permission_state)
 }
+#[cfg_attr(feature = "serde", derive(serde::Serialize, serde::Deserialize))]
 pub enum Event {
 	Polls(polls::Event),
 	StickerEntitlement {
 		user: Id,
+		#[cfg_attr(feature = "serde", serde(with = "model::wire::patch"))]
 		premium_type: Patch<u8>,
 	},
 	StickerPacks(Result<Vec<model::StickerPack>, auth::Failure>),
@@ -752,6 +772,8 @@ pub enum Event {
 	Failure(auth::Failure),
 	/// The service replaced this login's token in READY (unofficial). The application
 	/// continues, and saves the login, with the new one; the state itself keeps no token.
+	/// Never crosses the bridge: the session secret stays on the server.
+	#[cfg_attr(feature = "serde", serde(skip))]
 	TokenRefreshed(std::sync::Arc<auth::SessionSecret>),
 	Disconnected,
 	Resumed,
@@ -760,6 +782,7 @@ pub enum Event {
 	PermissionsChanged,
 	Permissions(permissions::Event),
 }
+#[cfg_attr(feature = "serde", derive(serde::Serialize, serde::Deserialize))]
 pub struct Envelope {
 	pub generation: u64,
 	pub event: Event,

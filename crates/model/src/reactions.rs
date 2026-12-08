@@ -58,6 +58,7 @@ pub fn valid_reactions(reactions: &[Reaction]) -> bool {
 
 /// Compact guild catalog; unknown role metadata never grants picker eligibility.
 #[derive(Clone, Debug, PartialEq, Eq, Deserialize)]
+#[cfg_attr(feature = "serde", derive(Serialize))]
 pub struct CustomEmoji {
 	pub id: Id,
 	pub name: String,

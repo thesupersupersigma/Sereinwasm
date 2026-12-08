@@ -9,6 +9,7 @@ const MAX_NOTIFICATIONS: usize = 32;
 const MAX_NOTIFICATION_BYTES: usize = 16 * 1024;
 const MAX_SETTINGS_BYTES: usize = 32 * 1024 * 1024;
 
+#[cfg_attr(feature = "serde", derive(serde::Serialize, serde::Deserialize))]
 pub struct Notification {
 	pub channel: Id,
 	pub message: Id,
@@ -52,6 +53,7 @@ fn alert_text(text: &str, chars: usize, bytes: usize) -> String {
 	output.trim().to_owned()
 }
 #[derive(Default)]
+#[cfg_attr(feature = "serde", derive(serde::Serialize, serde::Deserialize))]
 pub(crate) struct Activity {
 	counts: BTreeMap<Id, u32>,
 	high_water: BTreeMap<Id, Id>,
@@ -172,6 +174,7 @@ impl Activity {
 }
 
 #[derive(Clone, Default)]
+#[cfg_attr(feature = "serde", derive(serde::Serialize, serde::Deserialize))]
 pub struct Setting {
 	/// True only after a validated full settings row or complete snapshot fallback.
 	pub overrides_known: bool,
@@ -223,6 +226,7 @@ impl Setting {
 			.any(|(id, until)| *id == channel && *until <= State::permission_time())
 	}
 }
+#[cfg_attr(feature = "serde", derive(serde::Serialize, serde::Deserialize))]
 pub enum Event {
 	Settings {
 		entries: Vec<Setting>,
@@ -250,6 +254,7 @@ impl Event {
 	}
 }
 #[derive(Default)]
+#[cfg_attr(feature = "serde", derive(serde::Serialize, serde::Deserialize))]
 pub struct Preferences {
 	complete: bool,
 	settings: BTreeMap<Option<Id>, Setting>,

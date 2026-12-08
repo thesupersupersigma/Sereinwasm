@@ -5,12 +5,14 @@ use crate::{
 };
 use model::{Freshness, Id, Message, Patch, polls::Create};
 
+#[cfg_attr(feature = "serde", derive(serde::Serialize, serde::Deserialize))]
 pub enum Action {
 	Create(Box<Create>),
 	Vote(Vec<u32>),
 	End,
 	Read,
 }
+#[cfg_attr(feature = "serde", derive(serde::Serialize, serde::Deserialize))]
 pub struct Request {
 	pub channel: Id,
 	pub message: Option<Id>,
@@ -18,6 +20,7 @@ pub struct Request {
 	pub nonce: String,
 	pub action: Action,
 }
+#[cfg_attr(feature = "serde", derive(serde::Serialize, serde::Deserialize))]
 pub enum Event {
 	Result {
 		channel: Id,
@@ -34,6 +37,7 @@ pub enum Event {
 	},
 }
 #[derive(Default)]
+#[cfg_attr(feature = "serde", derive(serde::Serialize, serde::Deserialize))]
 pub struct Polls {
 	pub pending: Option<(Id, Option<Id>, u64)>,
 	pub created: u64,

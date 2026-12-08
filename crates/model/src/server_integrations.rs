@@ -4,6 +4,7 @@ pub const MAX_INTEGRATIONS: usize = 50;
 pub const MAX_WEBHOOKS: usize = 1000;
 pub const MAX_BYTES: usize = 1024 * 1024;
 #[derive(Clone)]
+#[cfg_attr(feature = "serde", derive(serde::Serialize, serde::Deserialize))]
 pub struct Application {
 	pub id: Id,
 	pub name: String,
@@ -12,6 +13,7 @@ pub struct Application {
 	pub bot: Option<User>,
 }
 #[derive(Clone)]
+#[cfg_attr(feature = "serde", derive(serde::Serialize, serde::Deserialize))]
 pub struct Integration {
 	pub id: Id,
 	pub name: String,
@@ -23,11 +25,13 @@ pub struct Integration {
 	pub application: Option<Application>,
 }
 #[derive(Clone)]
+#[cfg_attr(feature = "serde", derive(serde::Serialize, serde::Deserialize))]
 pub struct Source {
 	pub id: Id,
 	pub name: Option<String>,
 }
 #[derive(Clone)]
+#[cfg_attr(feature = "serde", derive(serde::Serialize, serde::Deserialize))]
 pub struct Webhook {
 	pub id: Id,
 	pub guild: Id,
@@ -41,6 +45,7 @@ pub struct Webhook {
 	pub source_channel: Option<Source>,
 }
 #[derive(Clone)]
+#[cfg_attr(feature = "serde", derive(serde::Serialize, serde::Deserialize))]
 pub struct Snapshot {
 	pub guild: Id,
 	/// None is guild-wide; Some restricts webhooks to this channel.
@@ -170,6 +175,7 @@ impl Snapshot {
 	}
 }
 #[derive(Clone, Debug, PartialEq, Eq)]
+#[cfg_attr(feature = "serde", derive(serde::Serialize, serde::Deserialize))]
 pub enum Action {
 	Load {
 		channel: Option<Id>,
@@ -284,10 +290,12 @@ fn user_valid(user: &Option<User>) -> bool {
 }
 
 /// A one-shot clipboard handoff; never serialized, cloned or included in metadata.
+#[cfg_attr(feature = "serde", derive(serde::Serialize, serde::Deserialize))]
 pub struct WebhookUrl {
 	pub guild: Id,
 	pub webhook: Id,
 	pub channel: Id,
+	#[cfg_attr(feature = "serde", serde(with = "crate::wire::zeroizing_string"))]
 	url: zeroize::Zeroizing<String>,
 }
 impl WebhookUrl {

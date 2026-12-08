@@ -7,6 +7,7 @@ use model::{Id, Sticker, StickerPack};
 pub const MAX_PACKS: usize = 128;
 pub const MAX_PACK_BYTES: usize = 1024 * 1024;
 #[derive(Default)]
+#[cfg_attr(feature = "serde", derive(serde::Serialize, serde::Deserialize))]
 pub struct Stickers {
 	pub external_allowed: bool,
 	pub packs: Vec<StickerPack>,

@@ -49,6 +49,7 @@ pub struct Command {
 
 /// Account-index overrides; `user` applies only to the current account.
 #[derive(Clone, Debug, Default, PartialEq)]
+#[cfg_attr(feature = "serde", derive(serde::Serialize, serde::Deserialize))]
 pub struct CommandPermissions {
 	pub user: Option<bool>,
 	pub roles: BTreeMap<Id, bool>,
@@ -148,6 +149,7 @@ pub struct Argument {
 }
 
 #[derive(Clone, Debug, PartialEq)]
+#[cfg_attr(feature = "serde", derive(serde::Serialize, serde::Deserialize))]
 pub struct Invocation {
 	pub command: Command,
 	pub options: Vec<Argument>,

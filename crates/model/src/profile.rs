@@ -19,6 +19,7 @@ fn valid_profile_text(value: &str, max: usize, multiline: bool) -> bool {
 
 /// Only explicitly changed fields are sent. Nested `None` clears a nullable field.
 #[derive(Clone, Default, PartialEq, Eq)]
+#[cfg_attr(feature = "serde", derive(serde::Serialize, serde::Deserialize))]
 pub struct ProfileEdit {
 	pub global_name: Option<Option<String>>,
 	pub bio: Option<String>,
@@ -65,6 +66,7 @@ impl ProfileEdit {
 
 /// Only explicitly changed per-server fields are sent. Nested `None` clears a nullable field.
 #[derive(Clone, Default, PartialEq, Eq)]
+#[cfg_attr(feature = "serde", derive(serde::Serialize, serde::Deserialize))]
 pub struct ServerProfileEdit {
 	/// Server nickname; nested `None` clears the nickname back to the account display name.
 	pub nick: Option<Option<String>>,
@@ -183,6 +185,7 @@ mod edit_tests {
 	}
 }
 #[derive(Clone)]
+#[cfg_attr(feature = "serde", derive(serde::Serialize, serde::Deserialize))]
 pub struct UserProfile {
 	pub user: User,
 	pub username: String,
@@ -215,6 +218,7 @@ pub struct UserProfile {
 	pub private: bool,
 }
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
+#[cfg_attr(feature = "serde", derive(serde::Serialize, serde::Deserialize))]
 pub enum ProfileGameWidgetKind {
 	Favorite,
 	Rotation,
@@ -239,11 +243,13 @@ impl ProfileGameWidgetKind {
 	}
 }
 #[derive(Clone)]
+#[cfg_attr(feature = "serde", derive(serde::Serialize, serde::Deserialize))]
 pub struct ProfileGameWidget {
 	pub kind: ProfileGameWidgetKind,
 	pub games: Vec<ProfileGame>,
 }
 #[derive(Clone)]
+#[cfg_attr(feature = "serde", derive(serde::Serialize, serde::Deserialize))]
 pub struct ProfileGame {
 	pub id: Id,
 	pub name: Option<String>,
@@ -294,6 +300,7 @@ impl ProfileGame {
 	}
 }
 #[derive(Clone)]
+#[cfg_attr(feature = "serde", derive(serde::Serialize, serde::Deserialize))]
 pub struct ProfileBadge {
 	pub id: String,
 	pub description: String,
@@ -343,6 +350,7 @@ impl ClanTag {
 	}
 }
 #[derive(Clone)]
+#[cfg_attr(feature = "serde", derive(serde::Serialize, serde::Deserialize))]
 pub struct ProfileConnection {
 	pub kind: String,
 	/// Account identifier on the connected service; some profile URLs need it.
@@ -351,11 +359,13 @@ pub struct ProfileConnection {
 	pub verified: bool,
 }
 #[derive(Clone)]
+#[cfg_attr(feature = "serde", derive(serde::Serialize, serde::Deserialize))]
 pub struct ProfileGuild {
 	pub id: Id,
 	pub nick: Option<String>,
 }
 #[derive(Clone)]
+#[cfg_attr(feature = "serde", derive(serde::Serialize, serde::Deserialize))]
 pub struct GuildProfile {
 	pub guild: Id,
 	/// Role IDs assigned to this member in the selected server.

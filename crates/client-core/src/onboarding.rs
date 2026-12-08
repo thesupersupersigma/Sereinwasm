@@ -12,6 +12,7 @@ use model::{
 };
 use std::collections::BTreeMap;
 
+#[cfg_attr(feature = "serde", derive(serde::Serialize, serde::Deserialize))]
 pub enum Action {
 	Load {
 		verification: bool,
@@ -22,6 +23,7 @@ pub enum Action {
 		submission: Box<Submission>,
 	},
 }
+#[cfg_attr(feature = "serde", derive(serde::Serialize, serde::Deserialize))]
 pub enum Event {
 	/// Gateway observations; a snapshot replaces every known gate.
 	Gates {
@@ -49,6 +51,7 @@ impl Event {
 	}
 }
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+#[cfg_attr(feature = "serde", derive(serde::Serialize, serde::Deserialize))]
 pub struct Gate {
 	pub features: Features,
 	pub member: Option<MemberGate>,
@@ -60,6 +63,7 @@ impl Gate {
 			|| self.member.is_some_and(|m| m.pending)
 	}
 }
+#[cfg_attr(feature = "serde", derive(serde::Serialize, serde::Deserialize))]
 pub struct Flow {
 	pub guild: Id,
 	pub form: Option<Form>,

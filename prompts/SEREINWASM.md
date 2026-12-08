@@ -19,4 +19,11 @@
   libxcursor-dev libvulkan-dev libasound2-dev libpulse-dev cmake libclang-dev pkg-config libfontconfig1-dev`.
 - Headless check: serve `apps/web/dist` and open it in Playwright Chromium with
   `--use-gl=angle --use-angle=swiftshader --enable-unsafe-swiftshader` (WebGL2 via SwiftShader).
-- Next: Phase 2 (`crates/bridge-protocol`).
+- Phase 2 done (2026-12-08). `crates/bridge-protocol`: `ServerMessage`/`ClientMessage` in a `{v,type,data}` envelope,
+  `encode`/`decode` (size + version checks). Payloads are `client_core::Command`/`Event` via new `serde` features in
+  `model` and `client-core` (cfg_attr derives; wire helpers in `model::wire`: lossless `Patch`, zeroized strings,
+  interned `&'static str` labels, instants as remaining ms). `Event::TokenRefreshed` is `serde(skip)` (never sent).
+  A `Snapshot` is a list of events the browser applies to a fresh `State` (no serde on `State` itself).
+  Gotchas: never use `#[serde(flatten)]` on these types (serde buffering can't hold i128); `&'static str` fields
+  need the `auth::Label` alias plus `with`, or serde treats them as borrowed.
+- Next: Phase 3 (`apps/bridge`).

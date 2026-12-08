@@ -14,6 +14,7 @@ pub const MAX_VERIFICATION_LEVEL: u8 = 4;
 pub const MAX_CONTENT_FILTER: u8 = 2;
 
 #[derive(Clone, Debug, Default, PartialEq, Eq)]
+#[cfg_attr(feature = "serde", derive(serde::Serialize, serde::Deserialize))]
 pub struct Trait {
 	pub label: String,
 	pub emoji: Option<String>,
@@ -30,6 +31,7 @@ impl Trait {
 }
 
 #[derive(Clone, Debug, PartialEq, Eq)]
+#[cfg_attr(feature = "serde", derive(serde::Serialize, serde::Deserialize))]
 pub struct Settings {
 	pub guild: Id,
 	pub name: String,
@@ -114,16 +116,20 @@ impl Settings {
 }
 
 #[derive(Clone, Debug, Default, PartialEq, Eq)]
+#[cfg_attr(feature = "serde", derive(serde::Serialize, serde::Deserialize))]
 pub struct Edit {
 	pub name: Option<String>,
+	#[cfg_attr(feature = "serde", serde(with = "crate::wire::patch"))]
 	pub icon: Patch<String>,
 	pub banner_color: Option<u32>,
 	pub traits: Option<Vec<Trait>>,
 	pub description: Option<String>,
+	#[cfg_attr(feature = "serde", serde(with = "crate::wire::patch"))]
 	pub system_channel_id: Patch<Id>,
 	pub system_channel_flags: Option<u64>,
 	pub activity_feed: Option<bool>,
 	pub default_message_notifications: Option<u8>,
+	#[cfg_attr(feature = "serde", serde(with = "crate::wire::patch"))]
 	pub afk_channel_id: Patch<Id>,
 	pub afk_timeout: Option<u32>,
 	pub verification_level: Option<u8>,

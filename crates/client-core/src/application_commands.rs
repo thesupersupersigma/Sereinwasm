@@ -38,6 +38,7 @@ fn overrides(
 /// `State::permissions`, so member, role and channel updates never invalidate the index;
 /// only a scope change, a session reset or an explicit refresh replaces it.
 #[derive(Default)]
+#[cfg_attr(feature = "serde", derive(serde::Serialize, serde::Deserialize))]
 pub struct Catalog {
 	/// Guild id for guild channels, the channel id for a bot DM.
 	pub scope: Option<Id>,

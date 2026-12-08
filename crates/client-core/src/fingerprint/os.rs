@@ -15,6 +15,7 @@ pub(super) struct Os {
 	pub linux: Option<Linux>,
 }
 
+#[cfg_attr(feature = "serde", derive(serde::Serialize, serde::Deserialize))]
 pub(super) struct Linux {
 	pub window_manager: String,
 	pub distro: Option<String>,

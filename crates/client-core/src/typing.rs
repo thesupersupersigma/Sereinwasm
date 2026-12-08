@@ -3,6 +3,7 @@ use model::{Freshness, Id};
 use web_time::{Duration, Instant, SystemTime, UNIX_EPOCH};
 
 #[derive(Clone, Copy)]
+#[cfg_attr(feature = "serde", derive(serde::Serialize, serde::Deserialize))]
 pub struct Signal {
 	pub channel: Id,
 	pub user: Id,

@@ -198,6 +198,7 @@ pub struct Preload {
 }
 
 /// Where a preload's result goes.
+#[cfg_attr(feature = "serde", derive(serde::Serialize, serde::Deserialize))]
 pub(crate) enum Arrival {
 	/// A click adopted it: its own request id and whether the result may enter a cache.
 	Adopted(u64, bool),

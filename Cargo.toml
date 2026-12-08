@@ -22,6 +22,7 @@ discord-gateway = { path = "crates/discord-gateway" }
 session-cache = { path = "crates/session-cache" }
 ui = { path = "crates/ui" }
 test-support = { path = "crates/test-support" }
+bridge-protocol = { path = "crates/bridge-protocol" }
 eframe = { git = "https://github.com/emilk/egui", rev = "41a2b3f6910861d61018ca7b57090827191f124a", default-features = false, features = ["wgpu", "default_fonts", "system_fonts", "accesskit", "wayland", "x11", "links", "clipboard"] }
 egui = { git = "https://github.com/emilk/egui", rev = "41a2b3f6910861d61018ca7b57090827191f124a", default-features = false, features = ["default_fonts"] }
 egui-winit = { git = "https://github.com/emilk/egui", rev = "41a2b3f6910861d61018ca7b57090827191f124a", default-features = false }

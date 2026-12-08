@@ -2,6 +2,7 @@ use crate::Patch;
 
 /// Presence only: unrendered service payloads are never retained here.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Hash)]
+#[cfg_attr(feature = "serde", derive(serde::Serialize, serde::Deserialize))]
 pub struct ExtraContent {
 	pub poll: bool,
 	pub sticker_items: bool,
@@ -32,11 +33,17 @@ impl ExtraContent {
 }
 
 #[derive(Clone, Debug, Default)]
+#[cfg_attr(feature = "serde", derive(serde::Serialize, serde::Deserialize))]
 pub struct ExtraContentPatch {
+	#[cfg_attr(feature = "serde", serde(with = "crate::wire::patch"))]
 	pub poll: Patch<bool>,
+	#[cfg_attr(feature = "serde", serde(with = "crate::wire::patch"))]
 	pub sticker_items: Patch<bool>,
+	#[cfg_attr(feature = "serde", serde(with = "crate::wire::patch"))]
 	pub stickers: Patch<bool>,
+	#[cfg_attr(feature = "serde", serde(with = "crate::wire::patch"))]
 	pub components: Patch<bool>,
+	#[cfg_attr(feature = "serde", serde(with = "crate::wire::patch"))]
 	pub components_v2: Patch<bool>,
 }
 impl ExtraContentPatch {

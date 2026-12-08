@@ -6,6 +6,7 @@ use crate::{Event, State};
 use model::Id;
 
 #[derive(Default)]
+#[cfg_attr(feature = "serde", derive(serde::Serialize, serde::Deserialize))]
 pub(super) struct Revisions {
 	catalog_skipped: u64,
 	channels_skipped: u64,

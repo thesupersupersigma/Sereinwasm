@@ -6,6 +6,7 @@ use crate::{
 use model::{Component, Freshness, Id, Message};
 use web_time::{Duration, Instant, SystemTime, UNIX_EPOCH};
 
+#[cfg_attr(feature = "serde", derive(serde::Serialize, serde::Deserialize))]
 pub struct Request {
 	pub request: u64,
 	pub nonce: String,
@@ -62,6 +63,7 @@ impl Request {
 			}
 	}
 }
+#[cfg_attr(feature = "serde", derive(serde::Serialize, serde::Deserialize))]
 pub enum Data {
 	ApplicationCommand {
 		invocation: Box<model::application_commands::Invocation>,
@@ -78,6 +80,7 @@ pub enum Data {
 	},
 }
 #[derive(Clone)]
+#[cfg_attr(feature = "serde", derive(serde::Serialize, serde::Deserialize))]
 pub struct Modal {
 	pub id: Id,
 	pub application_id: Id,
@@ -85,8 +88,12 @@ pub struct Modal {
 	pub title: String,
 	pub components: Vec<Component>,
 }
+#[cfg_attr(feature = "serde", derive(serde::Serialize, serde::Deserialize))]
 pub enum Event {
-	Session(zeroize::Zeroizing<String>),
+	Session(
+		#[cfg_attr(feature = "serde", serde(with = "model::wire::zeroizing_string"))]
+		zeroize::Zeroizing<String>,
+	),
 	Submitted {
 		nonce: String,
 		result: Result<(), Failure>,

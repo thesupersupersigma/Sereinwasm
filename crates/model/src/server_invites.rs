@@ -4,6 +4,7 @@ pub const MAX_ITEMS: usize = 1000;
 pub const MAX_BYTES: usize = 1024 * 1024;
 pub const PAUSED_FEATURE: &str = "INVITES_DISABLED";
 #[derive(Clone)]
+#[cfg_attr(feature = "serde", derive(serde::Serialize, serde::Deserialize))]
 pub struct Invite {
 	pub code: String,
 	pub inviter: Option<User>,
@@ -50,6 +51,7 @@ impl Invite {
 	}
 }
 #[derive(Clone)]
+#[cfg_attr(feature = "serde", derive(serde::Serialize, serde::Deserialize))]
 pub struct Snapshot {
 	pub guild: Id,
 	pub items: Vec<Invite>,
@@ -81,6 +83,7 @@ impl Snapshot {
 	}
 }
 #[derive(Clone, Debug, PartialEq, Eq)]
+#[cfg_attr(feature = "serde", derive(serde::Serialize, serde::Deserialize))]
 pub enum Action {
 	Load,
 	Revoke { code: String },

@@ -105,6 +105,7 @@ pub fn valid_badge_url(url: &str) -> bool {
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord)]
+#[cfg_attr(feature = "serde", derive(serde::Serialize, serde::Deserialize))]
 pub enum BadgeRarity {
 	Common,
 	Rare,
@@ -124,6 +125,7 @@ impl BadgeRarity {
 }
 
 #[derive(Clone, Debug, PartialEq)]
+#[cfg_attr(feature = "serde", derive(serde::Serialize, serde::Deserialize))]
 pub struct BadgeTier {
 	pub key: String,
 	pub name: String,
@@ -139,6 +141,7 @@ pub struct BadgeTier {
 }
 
 #[derive(Clone, Debug, PartialEq)]
+#[cfg_attr(feature = "serde", derive(serde::Serialize, serde::Deserialize))]
 pub struct BadgeProgress {
 	pub current: f64,
 	pub threshold: f64,
@@ -155,6 +158,7 @@ impl BadgeProgress {
 }
 
 #[derive(Clone, Debug, PartialEq)]
+#[cfg_attr(feature = "serde", derive(serde::Serialize, serde::Deserialize))]
 pub struct CatalogBadge {
 	pub id: u32,
 	pub name: String,
@@ -285,6 +289,7 @@ impl CatalogBadge {
 }
 
 #[derive(Clone, Debug, Default, PartialEq)]
+#[cfg_attr(feature = "serde", derive(serde::Serialize, serde::Deserialize))]
 pub struct BadgeCatalog {
 	/// Display order: pinned first, then the account's chosen order.
 	pub badges: Vec<CatalogBadge>,
@@ -356,6 +361,7 @@ impl BadgeCatalog {
 
 /// The account's badge row: visible badges in order and the ones it hides.
 #[derive(Clone, Debug, Default, PartialEq, Eq)]
+#[cfg_attr(feature = "serde", derive(serde::Serialize, serde::Deserialize))]
 pub struct BadgeSettings {
 	pub order: Vec<u32>,
 	pub hidden: Vec<u32>,
