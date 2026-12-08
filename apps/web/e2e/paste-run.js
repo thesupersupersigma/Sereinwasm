@@ -11,6 +11,7 @@
 //
 // Fake mode only (`bridge --fake`): it posts in synthetic channel 21.
 const { chromium } = require('playwright');
+const { socketUrl } = require('./common');
 
 const base = (process.argv[2] || 'http://127.0.0.1:8080').replace(/\/$/, '');
 const out = process.argv[3] || 'ignored/e2e';
@@ -18,9 +19,10 @@ const COMPOSER = { x: 640, y: 769 };
 const stamp = Date.now().toString(36);
 
 const events = [];
-function observe() {
+async function observe() {
+  const url = await socketUrl(base);
   return new Promise((resolve, reject) => {
-    const ws = new WebSocket(base.replace(/^http/, 'ws') + '/ws');
+    const ws = new WebSocket(url);
     ws.onopen = () => ws.send(JSON.stringify({ v: 1, type: 'hello', data: { protocol_version: 1, build_id: 'e2e-observer' } }));
     ws.onerror = () => reject(new Error('observer could not connect'));
     ws.onmessage = (m) => {

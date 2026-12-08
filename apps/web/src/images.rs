@@ -18,7 +18,7 @@ use wasm_bindgen_futures::JsFuture;
 	dead_code,
 	reason = "shared with desktop; the web app uses the resolver only"
 )]
-mod media_urls;
+pub(crate) mod media_urls;
 
 /// Fetches in flight at once; the bridge allows 16 across all tabs.
 const PARALLEL: usize = 8;

@@ -19,6 +19,12 @@ pub const MAX_BYTES: usize = 32 * 1024 * 1024;
 const MAX_URL: usize = 2048;
 const IN_FLIGHT: usize = 16;
 const TIMEOUT: Duration = Duration::from_secs(30);
+/// Largest attachment saved through `/download`: Discord's largest upload.
+pub const MAX_DOWNLOAD: u64 = 500 * 1024 * 1024;
+/// Downloads streaming at once; each holds a slot until its body ends.
+const DOWNLOADS: usize = 4;
+/// A whole download may take this long (500 MB at about 1 MB/s).
+const DOWNLOAD_TIMEOUT: Duration = Duration::from_secs(600);
 const DISCORD_HOSTS: &[&str] = &[
 	"cdn.discordapp.com",
 	"media.discordapp.net",
@@ -31,6 +37,7 @@ const DISCORD_HOSTS: &[&str] = &[
 pub struct Media {
 	client: Option<wreq::Client>,
 	slots: Semaphore,
+	downloads: Arc<Semaphore>,
 }
 
 impl Media {
@@ -50,6 +57,7 @@ impl Media {
 		Ok(Arc::new(Self {
 			client,
 			slots: Semaphore::new(IN_FLIGHT),
+			downloads: Arc::new(Semaphore::new(DOWNLOADS)),
 		}))
 	}
 }
@@ -142,6 +150,118 @@ pub async fn route(State(media): State<Arc<Media>>, Query(params): Query<Params>
 		body.extend_from_slice(&chunk);
 	}
 	image_response(body, &content_type)
+}
+
+#[derive(serde::Deserialize)]
+pub struct DownloadParams {
+	url: String,
+	name: String,
+}
+
+/// `GET /download?url=<https url>&name=<file name>`: an attachment or embedded image saved by
+/// the browser ("Save as"). Same hosts as `/media`, any file type, streamed (never held in
+/// memory), at most `MAX_DOWNLOAD`, always as an attachment the browser saves, never renders.
+pub async fn download(
+	State(media): State<Arc<Media>>,
+	Query(params): Query<DownloadParams>,
+) -> Response {
+	let Some(url) = allowed(&params.url) else {
+		return StatusCode::FORBIDDEN.into_response();
+	};
+	let name = safe_filename(&params.name);
+	let Some(client) = &media.client else {
+		return attachment_response(axum::body::Body::from(placeholder_png(url.as_str())), &name);
+	};
+	let Ok(slot) = media.downloads.clone().try_acquire_owned() else {
+		return StatusCode::TOO_MANY_REQUESTS.into_response();
+	};
+	let Ok(response) = client
+		.get(url.as_str())
+		.timeout(DOWNLOAD_TIMEOUT)
+		.send()
+		.await
+	else {
+		return StatusCode::BAD_GATEWAY.into_response();
+	};
+	if !response.status().is_success() {
+		return if response.status().as_u16() == 404 {
+			StatusCode::NOT_FOUND
+		} else {
+			StatusCode::BAD_GATEWAY
+		}
+		.into_response();
+	}
+	if response
+		.content_length()
+		.is_some_and(|length| length > MAX_DOWNLOAD)
+	{
+		return StatusCode::PAYLOAD_TOO_LARGE.into_response();
+	}
+	let length = response.content_length();
+	let mut sent = 0u64;
+	let body = response.bytes_stream().map(move |chunk| {
+		// The slot is released when the body is dropped, finished or not.
+		let _slot = &slot;
+		let chunk = chunk.map_err(std::io::Error::other)?;
+		sent += chunk.len() as u64;
+		if sent > MAX_DOWNLOAD {
+			return Err(std::io::Error::other("download too large"));
+		}
+		Ok(chunk)
+	});
+	let mut response = attachment_response(axum::body::Body::from_stream(body), &name);
+	if let Some(length) = length {
+		response
+			.headers_mut()
+			.insert(header::CONTENT_LENGTH, HeaderValue::from(length));
+	}
+	response
+}
+
+/// The last path part of a name, without control characters, at most 200 bytes; never empty.
+pub fn safe_filename(name: &str) -> String {
+	let base = name.rsplit(['/', '\\']).next().unwrap_or("");
+	let mut clean = String::new();
+	for c in base.chars().filter(|c| !c.is_control() && *c != '"') {
+		if clean.len() + c.len_utf8() > 200 {
+			break;
+		}
+		clean.push(c);
+	}
+	let clean = clean.trim().trim_start_matches('.').to_owned();
+	if clean.is_empty() { "download".into() } else { clean }
+}
+
+fn attachment_response(body: axum::body::Body, name: &str) -> Response {
+	let mut response = body.into_response();
+	let headers = response.headers_mut();
+	headers.insert(
+		header::CONTENT_TYPE,
+		HeaderValue::from_static("application/octet-stream"),
+	);
+	// RFC 6266: an ASCII fallback plus the exact UTF-8 name.
+	let ascii: String = name
+		.chars()
+		.map(|c| if c.is_ascii_graphic() || c == ' ' { c } else { '_' })
+		.collect();
+	let encoded = url::form_urlencoded::byte_serialize(name.as_bytes())
+		.collect::<String>()
+		.replace('+', "%20");
+	if let Ok(value) = HeaderValue::from_str(&format!(
+		"attachment; filename=\"{ascii}\"; filename*=UTF-8''{encoded}"
+	)) {
+		headers.insert(header::CONTENT_DISPOSITION, value);
+	}
+	headers.insert(header::CACHE_CONTROL, HeaderValue::from_static("no-store"));
+	headers.insert(
+		header::X_CONTENT_TYPE_OPTIONS,
+		HeaderValue::from_static("nosniff"),
+	);
+	headers.insert(
+		header::CONTENT_SECURITY_POLICY,
+		HeaderValue::from_static("default-src 'none'; sandbox"),
+	);
+	response
 }
 
 fn image_response(body: Vec<u8>, content_type: &str) -> Response {
@@ -246,6 +366,16 @@ fn crc32(data: &[u8]) -> u32 {
 #[cfg(test)]
 mod tests {
 	use super::*;
+
+	#[test]
+	fn download_names_are_one_plain_file_name() {
+		assert_eq!(safe_filename("report.pdf"), "report.pdf");
+		assert_eq!(safe_filename("../../etc/passwd"), "passwd");
+		assert_eq!(safe_filename("a\\b\"c\n.txt"), "bc.txt");
+		assert_eq!(safe_filename(".."), "download");
+		assert_eq!(safe_filename(""), "download");
+		assert_eq!(safe_filename(&"é".repeat(300)).len(), 200);
+	}
 
 	#[test]
 	fn only_discord_media_and_known_gif_providers_pass() {

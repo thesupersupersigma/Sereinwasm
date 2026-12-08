@@ -20,6 +20,8 @@ egui.workspace = true
 # Device preferences in `localStorage` (prefs.rs).
 serde.workspace = true
 serde_json.workspace = true
+# Desktop's `media_urls.rs` (compiled into `images.rs`) and download URL checks.
+url.workspace = true
 
 [target.'cfg(target_arch = "wasm32")'.dependencies]
 eframe = { workspace = true }
@@ -28,9 +30,7 @@ wgpu = { version = "30", default-features = false, features = ["webgl", "wgsl"] 
 wasm-bindgen = "0.2.130"
 wasm-bindgen-futures = "0.4"
 js-sys = "0.3"
-# Desktop's `media_urls.rs` (compiled into `images.rs`) builds URLs with it.
-url.workspace = true
-web-sys = { version = "0.3", features = ["Window", "Document", "HtmlCanvasElement", "Element", "Location", "WebSocket", "MessageEvent", "CloseEvent", "BinaryType", "HtmlMetaElement", "History", "Response", "Blob", "BlobPropertyBag", "Url", "HtmlImageElement", "OffscreenCanvas", "OffscreenCanvasRenderingContext2d", "ImageData", "HtmlInputElement", "File", "FileList", "Notification", "NotificationOptions", "NotificationPermission", "Storage", "ClipboardEvent", "DataTransfer", "AddEventListenerOptions", "EventTarget", "Event", "FilePropertyBag"] }
+web-sys = { version = "0.3", features = ["Window", "Document", "HtmlCanvasElement", "Element", "Location", "WebSocket", "MessageEvent", "CloseEvent", "BinaryType", "HtmlMetaElement", "History", "Response", "Blob", "BlobPropertyBag", "Url", "HtmlImageElement", "OffscreenCanvas", "OffscreenCanvasRenderingContext2d", "ImageData", "HtmlInputElement", "File", "FileList", "Notification", "NotificationOptions", "NotificationPermission", "Storage", "ClipboardEvent", "DataTransfer", "AddEventListenerOptions", "EventTarget", "Event", "FilePropertyBag", "HtmlAnchorElement", "HtmlElement", "ImageBitmap", "Navigator", "Clipboard", "ClipboardItem"] }
 log = "0.4"
 # Browser randomness for every crate that asks getrandom (fingerprint UUIDs, hashing).
 getrandom = { workspace = true, features = ["wasm_js"] }

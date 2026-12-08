@@ -10,6 +10,7 @@
 // in live mode the channel must be the private test channel (prompts/_rules.md). This script never
 // sees the Discord token: only the bridge reads it.
 const { chromium } = require('playwright');
+const { socketUrl } = require('./common');
 const fs = require('fs');
 
 const base = (process.argv[2] || 'http://127.0.0.1:8080').replace(/\/$/, '');
@@ -32,9 +33,10 @@ const ATTACH_FILES = { x: 404, y: 690 };
 // ---- observer: a plain protocol client on the same bridge -------------------------------
 const events = [];
 const waiters = [];
-function observe() {
+async function observe() {
+  const url = await socketUrl(base);
   return new Promise((resolve, reject) => {
-    const ws = new WebSocket(base.replace(/^http/, 'ws') + '/ws');
+    const ws = new WebSocket(url);
     ws.onopen = () => ws.send(JSON.stringify({ v: 1, type: 'hello', data: { protocol_version: 1, build_id: 'e2e-observer' } }));
     ws.onerror = () => reject(new Error('observer could not connect'));
     ws.onmessage = (m) => {

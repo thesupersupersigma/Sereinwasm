@@ -21,6 +21,8 @@ pub struct WebApp {
 	prefs: crate::prefs::Prefs,
 	#[cfg(all(target_arch = "wasm32", not(feature = "demo")))]
 	account: crate::account::Account,
+	#[cfg(all(target_arch = "wasm32", not(feature = "demo")))]
+	downloads: crate::downloads::Downloads,
 	/// A channel named by the page's `#/channels/..` hash, opened once the session has it.
 	#[cfg(all(target_arch = "wasm32", not(feature = "demo")))]
 	pending_route: Option<model::Id>,
@@ -46,6 +48,8 @@ impl WebApp {
 			prefs,
 			#[cfg(all(target_arch = "wasm32", not(feature = "demo")))]
 			account: crate::account::Account::default(),
+			#[cfg(all(target_arch = "wasm32", not(feature = "demo")))]
+			downloads: crate::downloads::Downloads::default(),
 			messaging,
 			state: initial_state(),
 			#[cfg(all(target_arch = "wasm32", not(feature = "demo")))]
@@ -110,6 +114,8 @@ impl eframe::App for WebApp {
 				&mut self.state,
 			);
 			commands.extend(self.state_hooks(ui.ctx()));
+			self.downloads
+				.update(&mut self.messaging, &self.state, ui.ctx());
 			let commands = self
 				.uploads
 				.intercept(commands, &mut self.state, &mut self.link);

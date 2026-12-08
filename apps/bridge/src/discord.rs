@@ -9,6 +9,62 @@ use zeroize::Zeroizing;
 
 pub const GENERATION: u64 = 1;
 
+/// Session milestones for the server log, so a failed first deploy can be diagnosed from it.
+/// Fixed labels and counts only: never names, message contents, ids or the token.
+#[derive(Default)]
+pub struct Lifecycle {
+	disconnects: u64,
+	failures: u64,
+}
+
+impl Lifecycle {
+	pub fn line(&mut self, event: &Event) -> Option<String> {
+		let failure = |what: &str, failure: &client_core::auth::Failure| {
+			format!("discord: {what} failed: {}", failure.label())
+		};
+		let line = match event {
+			Event::Startup(_) => "discord: account data received".to_owned(),
+			Event::Ready {
+				guilds, channels, ..
+			} => format!(
+				"discord: ready ({} servers, {} channels)",
+				guilds.len(),
+				channels.len()
+			),
+			Event::Resumed => "discord: gateway resumed".to_owned(),
+			Event::Disconnected => {
+				self.disconnects += 1;
+				// The connection reconnects by itself; the first few and then every 50th say so.
+				if self.disconnects > 5 && self.disconnects % 50 != 0 {
+					return None;
+				}
+				format!("discord: gateway disconnected (#{})", self.disconnects)
+			}
+			Event::Failure(failure) => return self.bounded(format!(
+				"discord: session failure: {}",
+				failure.label()
+			)),
+			Event::SendResult { result: Err(error), .. } => return self.bounded(failure("send", error)),
+			Event::Edited { result: Err(error), .. } => return self.bounded(failure("edit", error)),
+			Event::HistoryFailed { failure: error, .. } => {
+				return self.bounded(failure("history", error));
+			}
+			Event::SendThrottled { .. } => return self.bounded("discord: send throttled".into()),
+			Event::SendChallenge { .. } => {
+				return self.bounded("discord: send needs a captcha".into());
+			}
+			_ => return None,
+		};
+		Some(line)
+	}
+
+	/// Failures are logged up to 200 times per session, so a loop cannot fill the disk.
+	fn bounded(&mut self, line: String) -> Option<String> {
+		self.failures += 1;
+		(self.failures <= 200).then_some(line)
+	}
+}
+
 pub struct Discord {
 	commands: mpsc::Sender<Command>,
 	uploads: mpsc::Sender<crate::uploads::UploadRequest>,
@@ -48,6 +104,8 @@ impl Discord {
 			// Keeps the proxy route channel open for the session's lifetime.
 			let _proxy_send = _proxy_send;
 			let mut reported = false;
+			let mut lifecycle = Lifecycle::default();
+			crate::log("discord: connecting");
 			loop {
 				tokio::select! {
 					() = wake.notified() => {}
@@ -57,6 +115,9 @@ impl Discord {
 					hub.publish(envelope);
 				}
 				while let Ok(envelope) = connection.events.try_recv() {
+					if let Some(line) = lifecycle.line(&envelope.event) {
+						crate::log(&line);
+					}
 					hub.publish(envelope);
 				}
 				let terminal = *connection.terminal.borrow();
@@ -148,5 +209,25 @@ impl Discord {
 			drop(ready);
 		});
 		Ok(())
+	}
+}
+
+#[cfg(test)]
+mod tests {
+	use super::*;
+
+	#[test]
+	fn lifecycle_lines_are_labels_and_bounded() {
+		let mut lifecycle = Lifecycle::default();
+		let lines: Vec<_> = (0..120)
+			.filter_map(|_| lifecycle.line(&Event::Disconnected))
+			.collect();
+		assert_eq!(lines.len(), 5 + 2, "{lines:?}");
+		let failure = client_core::auth::Failure::ProtocolAt("a fixed label");
+		for _ in 0..300 {
+			lifecycle.line(&Event::Failure(failure));
+		}
+		assert!(lifecycle.line(&Event::Failure(failure)).is_none());
+		assert!(lifecycle.line(&Event::Resumed).is_some());
 	}
 }

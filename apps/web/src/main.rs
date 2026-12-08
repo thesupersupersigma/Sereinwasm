@@ -3,6 +3,7 @@
 
 mod account;
 mod app;
+mod downloads;
 #[cfg(all(target_arch = "wasm32", not(feature = "demo")))]
 mod images;
 #[cfg(all(target_arch = "wasm32", not(feature = "demo")))]

@@ -130,15 +130,34 @@ impl Fake {
 		if !matches!(command, Command::Send { .. } | Command::CreatePost { .. }) {
 			return Err("Only messages and forum posts can carry files from the browser".into());
 		}
+		let channel = match &command {
+			Command::Send { channel, .. } => *channel,
+			Command::CreatePost { parent, .. } => *parent,
+			_ => Id(0),
+		};
 		let attachments = files
 			.iter()
-			.map(|file| model::Attachment {
-				id: self.next_id(),
+			.map(|file| {
+				let id = self.next_id();
+				(id, file)
+			})
+			.map(|(id, file)| model::Attachment {
+				id,
 				filename: file.name.clone(),
 				description: None,
 				content_type: None,
 				size: file.size,
-				media: Default::default(),
+				// The shape of a real CDN object, so saving and copying work in fake mode; the
+				// bridge never fetches it there (`/media` and `/download` answer placeholders).
+				media: model::EmbedMedia {
+					url: Some(format!(
+						"https://cdn.discordapp.com/attachments/{}/{}/{}",
+						channel.0,
+						id.0,
+						js_safe(&file.name)
+					)),
+					..Default::default()
+				},
 				spoiler: file.spoiler,
 				duration_ms: None,
 				waveform: Vec::new(),
@@ -387,6 +406,13 @@ fn now_ms() -> u64 {
 		.map_or(0, |elapsed| elapsed.as_millis() as u64)
 }
 
+/// A file name as one URL path segment.
+fn js_safe(name: &str) -> String {
+	url::form_urlencoded::byte_serialize(name.as_bytes())
+		.collect::<String>()
+		.replace('+', "%20")
+}
+
 #[cfg(test)]
 mod tests {
 	use super::*;
@@ -464,6 +490,7 @@ mod tests {
 			.expect("the post");
 		assert!(snapshot.events.iter().any(|event| matches!(event,
 			Event::Message(message) if message.channel == thread
-				&& message.attachments.iter().any(|file| file.filename == "a.txt"))));
+				&& message.attachments.iter().any(|file| file.filename == "a.txt")
+				&& model::valid_attachments(&message.attachments))));
 	}
 }

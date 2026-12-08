@@ -131,6 +131,7 @@ pub fn router(
 	let protected = Router::new()
 		.route(&ws_path, get(websocket))
 		.route("/media", get(media::route))
+		.route("/download", get(media::download))
 		.fallback_service(files)
 		.layer(middleware::from_fn_with_state(app.clone(), require_access));
 	Router::new()
@@ -604,5 +605,97 @@ mod tests {
 			next(&mut tab).await,
 			ServerMessage::Upload(u) if u.upload_id == 99 && matches!(u.state, UploadState::Failed(_))
 		));
+	}
+
+	#[tokio::test]
+	async fn forum_posts_carry_uploaded_files() {
+		use bridge_protocol::{UploadBegin, UploadFile, UploadState, binary};
+		let url = serve().await;
+		let (mut tab, _) = tokio_tungstenite::connect_async(&url).await.unwrap();
+		tab.send(hello(bridge_protocol::PROTOCOL_VERSION))
+			.await
+			.unwrap();
+		next(&mut tab).await;
+		next(&mut tab).await;
+		let begin = ClientMessage::UploadBegin(UploadBegin {
+			upload_id: 21,
+			files: vec![UploadFile {
+				name: "forum.txt".into(),
+				size: 2,
+				spoiler: false,
+			}],
+		});
+		tab.send(Message::text(encode(&begin).unwrap())).await.unwrap();
+		tab.send(Message::binary(binary::upload_frame(21, b"ok")))
+			.await
+			.unwrap();
+		assert!(matches!(
+			next(&mut tab).await,
+			ServerMessage::Upload(u) if u.upload_id == 21 && u.state == UploadState::Received
+		));
+		let post = ClientMessage::Action(Action {
+			request_id: 1,
+			command: Command::CreatePost {
+				parent: Id(26),
+				guild: Id(1),
+				title: "A post with a file".into(),
+				content: "see the file".into(),
+				tags: Vec::new(),
+				attachments: vec!["forum.txt".into()],
+				request: 5,
+			},
+			upload: Some(21),
+		});
+		tab.send(Message::text(encode(&post).unwrap())).await.unwrap();
+		let (mut created, mut starter, mut finished) = (None, false, false);
+		while !(created.is_some() && starter && finished) {
+			match next(&mut tab).await {
+				ServerMessage::ActionResult(r) => assert!(r.result.is_ok()),
+				ServerMessage::Event(e) => match e.event {
+					Event::PostCreated {
+						request: 5,
+						result: Ok(thread),
+						..
+					} => created = Some(thread.id),
+					Event::Message(m) if Some(m.channel) == created => {
+						assert_eq!(m.attachments[0].filename, "forum.txt");
+						starter = true;
+					}
+					_ => {}
+				},
+				ServerMessage::Upload(u) if u.state == UploadState::Finished => finished = true,
+				_ => {}
+			}
+		}
+	}
+
+	#[tokio::test]
+	async fn downloads_are_attachments_and_only_for_media_hosts() {
+		use tokio::io::{AsyncReadExt as _, AsyncWriteExt as _};
+		let address = serve().await.trim_start_matches("ws://").trim_end_matches("/ws").to_owned();
+		let get = |path: String| {
+			let address = address.clone();
+			async move {
+				let mut stream = tokio::net::TcpStream::connect(&address).await.unwrap();
+				stream
+					.write_all(
+						format!("GET {path} HTTP/1.1\r\nHost: x\r\nConnection: close\r\n\r\n")
+							.as_bytes(),
+					)
+					.await
+					.unwrap();
+				let mut response = Vec::new();
+				stream.read_to_end(&mut response).await.unwrap();
+				String::from_utf8_lossy(&response).into_owned()
+			}
+		};
+		let cdn = "https%3A%2F%2Fcdn.discordapp.com%2Fattachments%2F21%2F42%2Fnotes.txt";
+		let saved = get(format!("/download?url={cdn}&name=..%2Fnotes%20%C3%A9.txt")).await;
+		assert!(saved.starts_with("HTTP/1.1 200"), "{saved}");
+		let saved = saved.to_ascii_lowercase();
+		assert!(saved.contains("content-disposition: attachment; filename=\"notes _.txt\"; filename*=utf-8''notes%20%c3%a9.txt"), "{saved}");
+		assert!(saved.contains("content-type: application/octet-stream"));
+		let refused = get("/download?url=https%3A%2F%2Fexample.com%2Fa&name=a".into()).await;
+		assert!(refused.starts_with("HTTP/1.1 403"), "{refused}");
 	}
 }
