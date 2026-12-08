@@ -19,7 +19,11 @@ otherwise, this file wins.
 - Every commit must build (`cargo check` for the crates you touched, native and/or wasm32 as relevant).
 - No secrets in git, ever. This repo is public. Discord tokens, Cloudflare settings, the bridge URL and build
   seeds live in the server's environment, not here.
-- **Never put a real Discord token into this environment and never contact Discord from a cloud session.**
-  Use Serein's synthetic data (`demo` features, `crates/test-support`). Live testing happens only on the
-  owner's server.
+- Live Discord testing is allowed with the token from env var `DISCORD_TOKEN`:
+  - **never print, log, echo, write to a file or commit the token's value**;
+  - live tests only send/edit/delete/react in the one test channel in `SWASM_TEST_CHANNEL_ID`; reading
+    elsewhere is fine;
+  - keep live runs short and few (one login per test run, no reconnect loops);
+  - fake mode (Serein's synthetic data: `demo` features, `crates/test-support`) is still the default for
+    automated tests.
 - Don't deploy, create releases, or change repository settings except where a prompt explicitly says so.

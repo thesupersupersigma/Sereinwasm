@@ -164,6 +164,9 @@ specific upstream fixes (mostly protocol/`discord-api`/`discord-gateway`) when D
 something and Serein fixes it first.** Resolves 4.10.
 - Add `upstream` remote (`ViceVerse-cz/Serein`) for fetching only. Never push to it, never PR to it.
 - Record the forked upstream commit hash in this doc once Claude does the first session.
+- **Update 2026-12-08: decision changed from freeze to one sync after v1.** Upstream stays frozen until v1 ships
+  (security fixes may still be cherry-picked, e.g. upstream `e1b6e32`, serde_json RUSTSEC-2026-0649/0650). After
+  Phase 8, Phase 9 merges ViceVerse-cz/Serein `main` once and fixes the fallout. Fetch only, never push there.
 
 ### 1.11 Session cache lives on the bridge (decided 2026-12-03)
 **Decision: the bridge runs `session-cache`/`local-store` natively. The browser gets an initial
@@ -217,7 +220,8 @@ checks builds before every commit and Coolify builds on deploy.
 | 6 | Build-time name randomization | ☐ |
 | 7 | Dockerfile + `docs/deploy.md` | ☐ |
 | 8 | Final check | ☐ |
-| **Total** | | **5 of 9 phases, about 55 %** |
+| 9 | Sync upstream Serein (merge ViceVerse-cz/Serein main), fix fallout in bridge-protocol serde derives and the bridge's #[path] reuse of connection.rs, re-run fake and live tests | ☐ |
+| **Total** | | **5 of 10 phases, about 50 %** |
 
 Next after v1: voice prompt (1.19).
 
