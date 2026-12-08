@@ -27,7 +27,7 @@ const PER_FRAME: usize = 32;
 /// Largest picture body accepted from the bridge (its own cap is the same).
 const MAX_BYTES: f64 = 32.0 * 1024.0 * 1024.0;
 
-type Done = (String, u64, Option<egui::ColorImage>);
+type Done = (String, u64, Option<egui::ColorImage>, Option<ui::GifFrames>);
 
 pub struct Images {
 	queue: VecDeque<String>,
@@ -78,10 +78,11 @@ impl Images {
 		while self.running.get() < PARALLEL
 			&& let Some(key) = self.queue.pop_front()
 		{
-			self.start(key);
+			let animate = messaging.wants_avatar_animation(&key);
+			self.start(key, animate);
 		}
 		for _ in 0..PER_FRAME {
-			let Some((key, id, image)) = self.done.borrow_mut().pop_front() else {
+			let Some((key, id, image, frames)) = self.done.borrow_mut().pop_front() else {
 				break;
 			};
 			if self.inflight.get(&key) != Some(&id) {
@@ -89,15 +90,18 @@ impl Images {
 			}
 			self.inflight.remove(&key);
 			messaging.accept_avatar(&self.ctx, key.clone(), image);
-			// Settled without frames, as desktop reports a still-only result.
-			messaging.defer_avatar_animation(key);
+			match frames {
+				Some(frames) => messaging.accept_gif_animation(key, frames),
+				// Settled without frames, as desktop reports a still-only result.
+				None => messaging.defer_avatar_animation(key),
+			}
 		}
 		if !self.done.borrow().is_empty() {
 			self.ctx.request_repaint();
 		}
 	}
 
-	fn start(&mut self, key: String) {
+	fn start(&mut self, key: String, animate: bool) {
 		let id = self.next_id;
 		self.next_id += 1;
 		self.inflight.insert(key.clone(), id);
@@ -105,31 +109,65 @@ impl Images {
 		let (running, done, ctx) = (self.running.clone(), self.done.clone(), self.ctx.clone());
 		let media_path = self.media_path.clone();
 		wasm_bindgen_futures::spawn_local(async move {
-			let image = load(&key, &media_path).await.ok().flatten();
+			let (image, frames) = load(&key, &media_path, animate)
+				.await
+				.unwrap_or((None, None));
 			running.set(running.get() - 1);
-			done.borrow_mut().push_back((key, id, image));
+			done.borrow_mut().push_back((key, id, image, frames));
 			ctx.request_repaint();
 		});
 	}
 }
 
-async fn load(key: &str, media_path: &str) -> Result<Option<egui::ColorImage>, JsValue> {
+type Loaded = (Option<egui::ColorImage>, Option<ui::GifFrames>);
+
+async fn load(key: &str, media_path: &str, animate: bool) -> Result<Loaded, JsValue> {
 	if let Some((source, edge)) = ui::emoji::bundled_svg(key) {
 		let Some(svg) = ui::emoji::decode_bundled_svg(source) else {
-			return Ok(None);
+			return Ok((None, None));
 		};
-		return decode(blob(&svg, "image/svg+xml")?, edge, true).await;
+		return Ok((decode(blob(&svg, "image/svg+xml")?, edge, true).await?, None));
 	}
 	let Some(urls) = media_urls::job_urls(key) else {
-		return Ok(None);
+		return Ok((None, None));
 	};
 	let fit = fit_edge(key);
 	for url in std::iter::once(urls.primary).chain(urls.fallback) {
 		if let Some(body) = fetch(media_path, &url).await? {
-			return decode(body, fit, false).await;
+			let frames = if animate {
+				animation_frames(&body, fit).await
+			} else {
+				None
+			};
+			return Ok((decode(body, fit, false).await?, frames));
 		}
 	}
-	Ok(None)
+	Ok((None, None))
+}
+
+/// The picture's animation frames, decoded a few at a time between browser tasks so a long
+/// animation never freezes the page.
+async fn animation_frames(body: &web_sys::Blob, fit: u32) -> Option<ui::GifFrames> {
+	let buffer = JsFuture::from(body.array_buffer()).await.ok()?;
+	let bytes = js_sys::Uint8Array::new(&buffer).to_vec();
+	let mut frames = crate::animation::frames(&bytes, fit)?;
+	let mut out = Vec::new();
+	while let Some(frame) = frames.next_frame() {
+		out.push(frame);
+		if out.len() % 4 == 0 {
+			yield_now().await;
+		}
+	}
+	(out.len() > 1).then_some(out)
+}
+
+async fn yield_now() {
+	let promise = js_sys::Promise::new(&mut |resolve, _| {
+		if let Some(window) = web_sys::window() {
+			let _ = window.set_timeout_with_callback(&resolve);
+		}
+	});
+	let _ = JsFuture::from(promise).await;
 }
 
 /// The bridge's answer for one URL, or `None` when it has nothing (refused, missing, too big).
@@ -156,7 +194,7 @@ fn blob(bytes: &[u8], kind: &str) -> Result<web_sys::Blob, JsValue> {
 
 /// Decodes with the browser's own image decoder (an `<img>`, so SVG works too) and reads the
 /// pixels back at most `fit` pixels on the longest side. `square` stretches to `fit`×`fit`.
-async fn decode(
+pub(crate) async fn decode(
 	blob: web_sys::Blob,
 	fit: u32,
 	square: bool,

@@ -8,7 +8,7 @@ use bridge_protocol::{
 	UploadFile, UploadState, binary, encode,
 };
 use client_core::{Command, State};
-use std::{cell::RefCell, collections::HashMap, rc::Rc};
+use std::{cell::RefCell, collections::HashMap, rc::Rc, sync::Arc};
 use wasm_bindgen::{JsCast as _, JsValue, closure::Closure};
 use wasm_bindgen_futures::JsFuture;
 
@@ -22,6 +22,38 @@ struct Staged {
 	name: String,
 	size: u64,
 	spoiler: bool,
+	/// Tray thumbnail: `None` until decoded (or for files that have none).
+	preview: Picture,
+	/// Full-size picture for the tray's viewer, decoded when first opened.
+	view: Option<Picture>,
+}
+
+type Picture = Rc<RefCell<Option<Arc<egui::ColorImage>>>>;
+
+/// Desktop's tray thumbnail edge (`uploads::decode_preview`) and the viewer's bound.
+const PREVIEW_EDGE: u32 = 320;
+const VIEW_EDGE: u32 = 4096;
+/// Pictures the browser decodes for the tray; desktop's list without HEIC (`uploads::previewable`).
+const PREVIEWABLE: [&str; 5] = ["png", "jpg", "jpeg", "gif", "webp"];
+/// Bigger files are not decoded for a thumbnail (desktop's `PREVIEW_SOURCE_BYTES`).
+const PREVIEW_BYTES: u64 = 64 * 1024 * 1024;
+
+fn previewable(name: &str, size: u64) -> bool {
+	size <= PREVIEW_BYTES
+		&& name
+			.rsplit_once('.')
+			.is_some_and(|(_, ext)| PREVIEWABLE.contains(&ext.to_ascii_lowercase().as_str()))
+}
+
+/// Decodes `file` with the browser's image decoder into `into`, then asks for a frame.
+fn decode_into(file: &web_sys::File, edge: u32, into: &Picture, ctx: &egui::Context) {
+	let (blob, into, ctx) = (web_sys::Blob::from(file.clone()), into.clone(), ctx.clone());
+	wasm_bindgen_futures::spawn_local(async move {
+		if let Ok(Some(image)) = crate::images::decode(blob, edge, false).await {
+			*into.borrow_mut() = Some(Arc::new(image));
+			ctx.request_repaint();
+		}
+	});
 }
 
 /// A send waiting for the bridge. `Command` is not `Clone`, so the encoded action is kept and
@@ -74,11 +106,14 @@ pub struct Uploads {
 	next_upload: u64,
 	/// The channel the staged files were chosen in; switching conversations drops them.
 	scope: Option<(u64, model::Id)>,
+	/// For decodes that finish between frames.
+	ctx: Option<egui::Context>,
 }
 
 impl Uploads {
 	/// Runs before the UI each frame: picker results, tray edits, and the tray's projection.
 	pub fn update(&mut self, messaging: &mut ui::MessagingUi, state: &mut State, link: &mut Link) {
+		self.ctx.get_or_insert_with(|| link.ctx().clone());
 		let scope = state.selected.map(|channel| (state.generation, channel));
 		if self.scope != scope {
 			self.staged.clear();
@@ -108,6 +143,28 @@ impl Uploads {
 		std::mem::take(&mut messaging.cancel_upload_requested);
 		self.statuses(messaging, state, link);
 		self.project(messaging);
+		self.viewer(messaging, state, link.ctx());
+	}
+
+	/// One staged picture at full size (bounded), decoded when the tray's viewer opens it.
+	fn viewer(&mut self, messaging: &mut ui::MessagingUi, state: &State, ctx: &egui::Context) {
+		messaging.validate_attachment_view(state);
+		let Some(index) = messaging.attachment_view_open else {
+			messaging.attachment_view_image = None;
+			return;
+		};
+		let Some(staged) = self.staged.get_mut(index) else {
+			messaging.attachment_view_image = None;
+			return;
+		};
+		let view = staged.view.get_or_insert_with(|| {
+			let view = Picture::default();
+			if previewable(&staged.name, staged.size) {
+				decode_into(&staged.file, VIEW_EDGE, &view, ctx);
+			}
+			view
+		});
+		messaging.attachment_view_image = Some((index, view.borrow().clone()));
 	}
 
 	fn open_picker(&mut self, ctx: &egui::Context) {
@@ -165,12 +222,20 @@ impl Uploads {
 		}
 		self.next_key += 1;
 		let name = file.name();
+		let preview = Picture::default();
+		if previewable(&name, size)
+			&& let Some(ctx) = &self.ctx
+		{
+			decode_into(&file, PREVIEW_EDGE, &preview, ctx);
+		}
 		self.staged.push(Staged {
 			key: self.next_key,
 			spoiler: name.starts_with("SPOILER_"),
 			name,
 			size,
 			file,
+			preview,
+			view: None,
 		});
 		Ok(())
 	}
@@ -188,9 +253,11 @@ impl Uploads {
 			.collect();
 		messaging.attachment_keys = self.staged.iter().map(|staged| staged.key).collect();
 		messaging.attachment_spoilers = self.staged.iter().map(|staged| staged.spoiler).collect();
-		messaging
-			.attachment_previews
-			.resize(self.staged.len(), None);
+		messaging.attachment_previews = self
+			.staged
+			.iter()
+			.map(|staged| staged.preview.borrow().clone())
+			.collect();
 		messaging.attachment_loading = 0;
 		messaging.attach_busy = self.staged.len() >= MAX_UPLOAD_FILES;
 		messaging.upload_busy = !self.in_flight.is_empty();

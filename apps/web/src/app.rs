@@ -155,7 +155,36 @@ impl WebApp {
 			ctx.request_repaint_after(due - now);
 		}
 		commands.extend(self.state.take_preload_retries());
+		self.picture_pickers(ctx);
 		commands
+	}
+
+	/// Desktop opens a native file dialog for these and resizes the picture natively; the browser
+	/// build does not yet, so each request ends at once with a clear error instead of hanging.
+	fn picture_pickers(&mut self, ctx: &egui::Context) {
+		const NOT_YET: &str = "Choosing pictures isn't available in the browser yet";
+		let ui = &mut self.messaging;
+		if let Some(scope) = ui.take_profile_picture_request() {
+			ui.accept_profile_picture(ctx, scope, Err(NOT_YET));
+		}
+		if let Some(scope) = ui.take_group_icon_request() {
+			ui.accept_group_icon(ctx, scope, Err(NOT_YET));
+		}
+		if let Some(scope) = ui.take_create_server_icon_request() {
+			ui.accept_create_server_icon(ctx, scope, Err(NOT_YET));
+		}
+		if let Some(scope) = ui.take_server_role_icon_request() {
+			ui.accept_server_role_icon(ctx, scope, Err(NOT_YET));
+		}
+		if let Some(scope) = ui.take_server_icon_request() {
+			ui.accept_server_icon(ctx, scope, Err(NOT_YET));
+		}
+		if let Some((generation, guild, request, _paths)) = ui.take_server_emoji_request() {
+			ui.accept_server_emojis(ctx, (generation, guild, request), Err(NOT_YET));
+		}
+		if let Some(scope) = ui.take_server_sticker_request() {
+			ui.accept_server_sticker(ctx, scope, Err(NOT_YET));
+		}
 	}
 
 	/// Opens the deep-linked channel as soon as the live session knows it. A link to a channel

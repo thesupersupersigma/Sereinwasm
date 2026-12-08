@@ -22,6 +22,8 @@ serde.workspace = true
 serde_json.workspace = true
 # Desktop's `media_urls.rs` (compiled into `images.rs`) and download URL checks.
 url.workspace = true
+# Animated GIF/WebP/APNG frames (animation.rs); desktop's version and formats.
+image = { version = "=0.25.10", default-features = false, features = ["png", "gif", "webp"] }
 
 [target.'cfg(target_arch = "wasm32")'.dependencies]
 eframe = { workspace = true }

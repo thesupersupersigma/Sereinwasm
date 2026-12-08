@@ -2,6 +2,7 @@
 #![cfg_attr(not(target_arch = "wasm32"), allow(dead_code))]
 
 mod account;
+mod animation;
 mod app;
 mod downloads;
 #[cfg(all(target_arch = "wasm32", not(feature = "demo")))]

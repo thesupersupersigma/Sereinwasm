@@ -29,6 +29,8 @@ web-time.workspace = true
 axum = { version = "0.8", features = ["ws"] }
 jsonwebtoken = { version = "10", default-features = false, features = ["rust_crypto"] }
 tower-http = { version = "0.7.1", features = ["fs"] }
+# Fake mode's animated placeholder (media.rs); desktop's version.
+image = { version = "=0.25.10", default-features = false, features = ["gif"] }
 
 [lints]
 workspace = true

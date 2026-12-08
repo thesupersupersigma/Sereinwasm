@@ -94,6 +94,10 @@ pub async fn route(State(media): State<Arc<Media>>, Query(params): Query<Params>
 		return StatusCode::FORBIDDEN.into_response();
 	};
 	let Some(client) = &media.client else {
+		// Animated sources get an animated placeholder, so animation playback is testable.
+		if url.path().ends_with(".gif") {
+			return image_response(placeholder_gif(), "image/gif");
+		}
 		return image_response(placeholder_png(url.as_str()), "image/png");
 	};
 	let Ok(_slot) = media.slots.acquire().await else {
@@ -285,6 +289,21 @@ fn image_response(body: Vec<u8>, content_type: &str) -> Response {
 	response
 }
 
+/// A 64×64 GIF alternating red and blue every 200 ms (fake mode).
+pub fn placeholder_gif() -> Vec<u8> {
+	let mut gif = Vec::new();
+	{
+		let mut encoder = image::codecs::gif::GifEncoder::new(&mut gif);
+		let _ = encoder.set_repeat(image::codecs::gif::Repeat::Infinite);
+		for colour in [[220, 40, 40, 255], [40, 80, 220, 255]] {
+			let pixels = image::RgbaImage::from_pixel(64, 64, image::Rgba(colour));
+			let delay = image::Delay::from_numer_denom_ms(200, 1);
+			let _ = encoder.encode_frame(image::Frame::from_parts(pixels, 0, 0, delay));
+		}
+	}
+	gif
+}
+
 /// A 64×64 PNG coloured from the URL, so fake-mode avatars differ from one another.
 pub fn placeholder_png(seed: &str) -> Vec<u8> {
 	const EDGE: u32 = 64;
@@ -366,6 +385,11 @@ fn crc32(data: &[u8]) -> u32 {
 #[cfg(test)]
 mod tests {
 	use super::*;
+
+	#[test]
+	fn the_animated_placeholder_is_a_gif() {
+		assert!(placeholder_gif().starts_with(b"GIF89a"));
+	}
 
 	#[test]
 	fn download_names_are_one_plain_file_name() {
