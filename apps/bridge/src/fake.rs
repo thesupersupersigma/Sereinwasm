@@ -15,6 +15,10 @@ const PAGE: u64 = 30;
 const HISTORY: u64 = 90;
 /// Messages kept for edits and reactions; the store restarts past this.
 const MAX_STORED: usize = 20_000;
+/// Sending exactly this makes the other synthetic user write in [`DIRECT`] (notification check).
+pub const NOTIFY_TEST: &str = "swasm:notify-test";
+/// The synthetic direct conversation with the other user.
+const DIRECT: Id = Id(22);
 
 pub struct Fake {
 	hub: Arc<Hub>,
@@ -45,6 +49,20 @@ impl Fake {
 				channels: demo.channels.clone(),
 			},
 		});
+		// What a real session learns at startup: not Do Not Disturb, default delivery
+		// everywhere. Without it no message is allowed to alert.
+		for event in [
+			client_core::notifications::Event::Presence(Some(false)),
+			client_core::notifications::Event::Settings {
+				entries: Vec::new(),
+				replace: true,
+			},
+		] {
+			hub.publish(Envelope {
+				generation: GENERATION,
+				event: Event::NotificationPreferences(event),
+			});
+		}
 		Arc::new(Self {
 			hub,
 			user,
@@ -154,8 +172,22 @@ impl Fake {
 			nonce,
 			result: Ok(message.clone()),
 		});
+		let ping = message.content == NOTIFY_TEST;
 		self.emit(Event::Message(message));
+		if ping {
+			self.direct_reply();
+		}
 		Ok(())
+	}
+
+	/// The other synthetic user writes in the synthetic direct conversation, so browser
+	/// notifications can be checked in fake mode.
+	fn direct_reply(&self) {
+		let mut reply = self.message(self.next_id(), DIRECT, 1);
+		reply.content = "A synthetic direct message for the notification check".into();
+		reply.nonce = None;
+		self.remember(&reply);
+		self.emit(Event::Message(reply));
 	}
 
 	/// Accepts one command; its effects arrive as events, like the real session's.
@@ -295,4 +327,42 @@ fn now_ms() -> u64 {
 	web_time::SystemTime::now()
 		.duration_since(web_time::UNIX_EPOCH)
 		.map_or(0, |elapsed| elapsed.as_millis() as u64)
+}
+
+#[cfg(test)]
+mod tests {
+	use super::*;
+	use bridge_protocol::{ServerMessage, decode};
+	use client_core::State;
+
+	#[test]
+	fn notify_test_message_raises_one_notification() {
+		let hub = Hub::new();
+		let fake = Fake::start(hub.clone());
+		fake.execute(Command::Send {
+			sticker: None,
+			channel: Id(21),
+			content: NOTIFY_TEST.into(),
+			nonce: "n".into(),
+			reply: None,
+		})
+		.unwrap();
+		let (snapshot, _) = hub.join();
+		let Ok(ServerMessage::Snapshot(snapshot)) = decode::<ServerMessage>(&snapshot) else {
+			panic!("snapshot");
+		};
+		let mut state = State {
+			generation: snapshot.generation,
+			..State::default()
+		};
+		for event in snapshot.events {
+			state.apply(Envelope {
+				generation: snapshot.generation,
+				event,
+			});
+		}
+		let notification = state.take_notification().expect("a notification");
+		assert_eq!(notification.channel, DIRECT);
+		assert!(state.take_notification().is_none());
+	}
 }

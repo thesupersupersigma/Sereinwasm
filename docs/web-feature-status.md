@@ -32,7 +32,8 @@ Last updated: 2026-12-08 (Phase 5 in progress).
 | Media | Animated GIF/WebP/APNG playback, video stills, Lottie stickers, application icons | not yet: first frame or fallback art |
 | Media | Attachment downloads ("save as") | not yet |
 | Browser | Clipboard (Clipboard API) | not yet |
-| Browser | Notifications (Web Notifications API) | not yet |
+| Browser | Message alerts (Web Notifications API): same queue and rules as desktop (`State::take_notification`), not while Do Not Disturb or while the conversation is in view, one alert per conversation, clicking opens it; permission asked on the first click or from settings; snapshot replay never alerts | works (fake: `swasm:notify-test` makes the synthetic friend write a DM) |
+| Browser | Notification sounds, taskbar/tab unread badge | not yet |
 | Browser | Settings persistence (`localStorage` for UI prefs) | not yet: settings reset on reload |
 | Account | Profiles, server settings view, friends, invites | wired |
 | Desktop | System tray, global hotkeys, game activity detection, native file dialogs, auto-update, window controls | desktop only (not offered; no crash) |

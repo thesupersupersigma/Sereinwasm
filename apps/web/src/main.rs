@@ -6,6 +6,8 @@ mod app;
 mod images;
 #[cfg(all(target_arch = "wasm32", not(feature = "demo")))]
 mod link;
+#[cfg(all(target_arch = "wasm32", not(feature = "demo")))]
+mod notify;
 mod route;
 #[cfg(all(target_arch = "wasm32", not(feature = "demo")))]
 mod uploads;

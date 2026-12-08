@@ -210,6 +210,8 @@ impl Link {
 								event,
 							});
 						}
+						// Replayed history is not news: only live events alert, as on desktop.
+						while state.take_notification().is_some() {}
 						self.status = Status::Live;
 						self.backoff = Duration::from_secs(1);
 						self.notice = None;
