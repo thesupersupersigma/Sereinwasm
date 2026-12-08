@@ -223,27 +223,43 @@ Report per `prompts/_rules.md` ("When done"), plus the progress line: `SEREINWAS
 - Phase 5 in progress (2026-12-08). Done: fake bridge answers Send, History, Edit, Delete, Pin, Reactions
   (bounded message store); WS-level fake-mode test in `apps/bridge/src/server.rs`; voice is blocked in the browser
   (`link.rs` → `state.command_rejected` + "Voice isn't available in the browser yet") and refused by the bridge;
-  `docs/web-feature-status.md` lists every area. Remaining, in order:
-  1. Media through the bridge: `/media?url=` proxy on the bridge (Discord CDN hosts only, size-capped, behind
-     Access) and a web-side image loader feeding the same textures desktop's `apps/desktop/src/avatars.rs` feeds
-     `ui` (study how `MessagingUi` receives avatar/attachment textures first).
-  2. Uploads: `<input type=file>` → bytes over WS (new protocol message, bounded) → bridge builds
-     `uploads::UploadRequest` (shim in `apps/bridge/src/main.rs`) and sends it on `Connection.uploads`.
-  3. Clipboard (web-sys Clipboard API), notifications (Web Notifications API), settings in `localStorage`
-     (desktop logic: `apps/desktop/src/app_settings.rs`).
-  4. Desktop-only areas: confirm nothing crashes and add "desktop only" labels where the UI offers them.
+  `docs/web-feature-status.md` lists every area. Session 2 added (all proven in fake mode by Playwright scripts in
+  `apps/web/e2e/`, each needing `bridge --fake` on :8080 and a fresh `trunk build --release`):
+  - media: `/media?url=` on the bridge (`media.rs`: Discord CDN + GIF hosts only, https, no redirects, 32 MiB
+    cap, 16 at once; fake mode serves generated PNGs) and `apps/web/src/images.rs` (desktop's URL logic moved to
+    `apps/desktop/src/media_urls.rs`, shared by `#[path]`; browser decodes; animations show the first frame);
+  - uploads: `UploadBegin` + binary `UPLOAD_DATA` (0x02) frames, 100 MiB / 10 files, bridge stages files on disk
+    (`staging.rs`) and hands them to desktop's upload path (`discord.rs`); `apps/web/src/uploads.rs`;
+  - notifications: `apps/web/src/notify.rs` (Web Notifications, desktop's queue and rules); a snapshot replay never
+    alerts (`link.rs` drains the queue). Fake trigger: sending `swasm:notify-test` makes the synthetic friend write
+    a DM (`fake.rs` `NOTIFY_TEST`). Headless Chromium reports `Notification.permission` as "denied" even after
+    `grantPermissions`; `notify-run.js` stands in "granted" on a wrapper class;
+  - paste and drop: `apps/web/src/paste.rs` answers the composer's `AttachmentPaste` (before it, pasting text
+    into the web composer did nothing): text back to the composer, long text as `message.txt`, files from the
+    browser `paste` event (capture listener; a file list outranks its name as text), dropped files via eframe's
+    `dropped_files` (`web_file()`, no read into memory);
+  - settings: `apps/web/src/prefs.rs` keeps device preferences, theme and colour preset in `localStorage`
+    (`swasm.prefs.v1`), merged field by field over defaults, desktop's bounds. `paste-run.js` covers paste, drop,
+    load and save+reload.
+  Remaining for Phase 5: per-account channel preferences and GIF favourites across reloads; attachment downloads;
+  animated media; upload-tray image previews; files on new forum posts; walk the desktop-only areas (tray,
+  hotkeys, game activity, updates, window controls) in the web build and label any that the UI offers; then make
+  `docs/web-feature-status.md` list every row as works / desktop only / postponed.
+  Screenshot note: take them at `deviceScaleFactor: 1`; at 2, headless Chromium reports
+  `devicePixelContentBoxSize` in CSS px and the page renders doubled (a headless quirk, not an app bug).
   The desktop's offline fixture responder (`Desktop::command`, `apps/desktop/src/main.rs` ~4167–5067) has more
   arms the fake bridge can mirror when a feature needs a fake-mode proof.
 - Session 2 (2026-12-08): restored this prompt's phase text (a Phase 1 edit had cut it to the Resume notes), added
   Phase 9, live-testing rules (`_rules.md`, `CLAUDE.md`), cherry-picked upstream `e1b6e32` (serde_json 1.0.157).
   Web deep links: `#/channels/<server or @me>/<channel>` opens that channel; the hash follows the open channel.
-- Live Discord run: **not done yet.** Discord is reachable from the cloud (`/api/v10/gateway` → 200), but
-  `DISCORD_TOKEN`/`SWASM_TEST_CHANNEL_ID` are saved on the cloud environment and only reach a container started
-  after they were saved; session 2's container did not have them. Next session, first check with
-  `[ -n "$DISCORD_TOKEN" ] && [ -n "$SWASM_TEST_CHANNEL_ID" ] && echo ok` (never print the values), then:
+- Live Discord run: **not possible from the cloud containers.** In session 2 (after a restart) `DISCORD_TOKEN` and
+  `SWASM_TEST_CHANNEL_ID` were present; the bridge started (one login) but only ever published `Disconnected`:
+  the cloud egress proxy carries HTTPS (REST `/api/v10/gateway` → 200) but not WebSocket upgrades
+  (`/root/.ccr/README.md`, "Not supported through the proxy"), so the gateway cannot connect. The bridge was stopped
+  at once (no reconnect loop); nothing was sent. Run it on a machine with direct network access:
   1. `cd apps/web && trunk build --release && cd ../.. && cargo build -p bridge`
-  2. `SWASM_INSECURE_DEV=1 SWASM_DIST=apps/web/dist ./target/debug/bridge > ignored/bridge-live.log 2>&1 &`
-     (one login; the bridge reads the token itself)
+  2. `SWASM_INSECURE_DEV=1 SWASM_DIST=apps/web/dist SWASM_DATA_DIR=ignored/live-data ./target/debug/bridge
+     > ignored/bridge-live.log 2>&1 &` (one login; the bridge reads the token itself)
   3. `node apps/web/e2e/bridge-run.js http://127.0.0.1:8080 "$SWASM_TEST_CHANNEL_ID" ignored/e2e-live`
   4. stop the bridge (`pkill -f target/debug/bridge`), check `ignored/bridge-live.log` for errors.
   The script (proved in fake mode against channel 21: open by link, send, edit via ↑, delete via Shift-hover

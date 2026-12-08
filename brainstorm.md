@@ -216,12 +216,12 @@ checks builds before every commit and Coolify builds on deploy.
 | 2 | `crates/bridge-protocol` | ☑ |
 | 3 | `apps/bridge` (fake mode, CF Access JWT, real session) | ☑ |
 | 4 | Web app ↔ bridge end to end (fake mode) | ☑ |
-| 5 | Port app layer for text use | ◐ (reading/writing done; media, uploads, browser APIs left) |
+| 5 | Port app layer for text use | ◐ (reading, writing, media proxy, uploads, notifications, paste/drop, settings done in fake mode; downloads, animated media, per-account prefs, desktop-only labels left) |
 | 6 | Build-time name randomization | ☐ |
 | 7 | Dockerfile + `docs/deploy.md` | ☐ |
 | 8 | Final check | ☐ |
 | 9 | Sync upstream Serein (merge ViceVerse-cz/Serein main), fix fallout in bridge-protocol serde derives and the bridge's #[path] reuse of connection.rs, re-run fake and live tests | ☐ |
-| **Total** | | **5 of 10 phases, about 50 %** |
+| **Total** | | **5 of 10 phases done, phase 5 most of the way: about 56 %** |
 
 Next after v1: voice prompt (1.19).
 
@@ -294,6 +294,12 @@ Next after v1: voice prompt (1.19).
 
 ## 5. Change Log
 
+- **2026-12-08 (build, session 2)**: Live testing allowed (rules in CLAUDE.md/_rules.md); git identity set; upstream
+  `e1b6e32` (serde_json advisories) cherry-picked; Phase 9 (one upstream sync after v1) added; 1.15 changed from
+  freeze to one sync. Phase 5: deep links, media through a bridge `/media` proxy, uploads over the WebSocket,
+  browser notifications, composer paste/drop (fixed: pasted text was dropped in the web composer), settings in
+  `localStorage`, all proven in fake mode with Playwright. Live Discord run tried: the cloud egress proxy carries no
+  WebSocket upgrades, so the gateway can't connect from cloud sessions; the live run needs the owner's machine.
 - **2026-12-08 (build)**: Phase 0 done: `master` created from upstream `11dc638`, upstream agent skills, workflows,
   issue/PR templates and release scripts removed, `client-core` transport made opt-in. Phase 1 done: `apps/web` shows
   the demo client in Chromium; browser-side crates now use `web-time` clocks (std clocks panic in wasm32). Phase 2 done: `bridge-protocol` wraps
