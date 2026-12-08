@@ -24,6 +24,7 @@ serde.workspace = true
 serde_json.workspace = true
 zeroize.workspace = true
 wreq.workspace = true
+url.workspace = true
 web-time.workspace = true
 axum = { version = "0.8", features = ["ws"] }
 jsonwebtoken = { version = "10", default-features = false, features = ["rust_crypto"] }

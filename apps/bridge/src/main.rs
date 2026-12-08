@@ -5,6 +5,7 @@ mod config;
 mod discord;
 mod fake;
 mod hub;
+mod media;
 mod server;
 
 // Desktop Serein's connection layer, compiled unchanged. The modules below stand in for the

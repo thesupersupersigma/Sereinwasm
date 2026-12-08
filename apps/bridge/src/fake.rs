@@ -61,7 +61,10 @@ impl Fake {
 	}
 
 	fn remember(&self, message: &Message) {
-		let mut messages = self.messages.lock().unwrap_or_else(|poison| poison.into_inner());
+		let mut messages = self
+			.messages
+			.lock()
+			.unwrap_or_else(|poison| poison.into_inner());
 		if messages.len() >= MAX_STORED {
 			messages.clear();
 		}
@@ -175,7 +178,10 @@ impl Fake {
 				});
 			}
 			Command::Delete { channel, message } => {
-				self.emit(Event::Delete { channel, id: message });
+				self.emit(Event::Delete {
+					channel,
+					id: message,
+				});
 			}
 			Command::Pin {
 				request,

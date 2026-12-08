@@ -5,8 +5,8 @@ How each Serein feature behaves in the web client (`apps/web`) talking to the br
 Legend:
 - **works (fake)**: verified end to end against `bridge --fake` (synthetic data).
 - **wired**: the browser sends the same `client_core::Command` the desktop app sends, and the bridge hands it to
-  desktop Serein's own `Connection`. Expected to work with a real session, but never run against Discord from a
-  cloud session (no token there). Fake mode accepts the command without a visible effect.
+  desktop Serein's own `Connection`. Expected to work with a real session; live runs (prompts/_rules.md) are noted
+  where done. Fake mode accepts the command without a visible effect.
 - **not yet**: needs browser-specific work in a later Phase 5 step.
 - **desktop only**: depends on the local machine; the web client does not offer it.
 - **postponed**: voice and video, which get their own prompt.
@@ -27,7 +27,9 @@ Last updated: 2026-12-08 (Phase 5 in progress).
 | Writing | Typing indicators | wired (fake mode sends none) |
 | Writing | Mentions, emoji picker, stickers, GIFs, polls, slash commands, forwarding | wired |
 | Attachments | Uploading files (`<input type=file>` → bridge) | not yet |
-| Media | Avatars, images, attachment downloads through a bridge proxy (Discord CDN only) | not yet: images show placeholders |
+| Media | Avatars, server icons, emoji, stickers, attachment and embed images (`/media` proxy on the bridge; URLs from desktop's `media_urls.rs`; decoded by the browser) | works (fake: generated placeholder images) |
+| Media | Animated GIF/WebP/APNG playback, video stills, Lottie stickers, application icons | not yet: first frame or fallback art |
+| Media | Attachment downloads ("save as") | not yet |
 | Browser | Clipboard (Clipboard API) | not yet |
 | Browser | Notifications (Web Notifications API) | not yet |
 | Browser | Settings persistence (`localStorage` for UI prefs) | not yet: settings reset on reload |

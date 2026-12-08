@@ -9,6 +9,8 @@ pub struct WebApp {
 	state: State,
 	#[cfg(all(target_arch = "wasm32", not(feature = "demo")))]
 	link: crate::link::Link,
+	#[cfg(all(target_arch = "wasm32", not(feature = "demo")))]
+	images: crate::images::Images,
 	/// A channel named by the page's `#/channels/..` hash, opened once the session has it.
 	#[cfg(all(target_arch = "wasm32", not(feature = "demo")))]
 	pending_route: Option<model::Id>,
@@ -23,6 +25,8 @@ impl WebApp {
 			state: initial_state(),
 			#[cfg(all(target_arch = "wasm32", not(feature = "demo")))]
 			link: crate::link::Link::new(ctx),
+			#[cfg(all(target_arch = "wasm32", not(feature = "demo")))]
+			images: crate::images::Images::new(ctx),
 			#[cfg(all(target_arch = "wasm32", not(feature = "demo")))]
 			pending_route: crate::route::parse(&crate::route::browser::current()),
 		}
@@ -59,6 +63,7 @@ impl eframe::App for WebApp {
 			let mut commands = self.open_pending_route(status);
 			commands.extend(self.frame(ui));
 			self.link.dispatch(&mut self.state, commands);
+			self.images.update(&mut self.messaging);
 			if self.pending_route.is_none()
 				&& let Some(hash) = crate::route::hash_for(&self.state)
 			{
