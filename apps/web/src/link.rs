@@ -1,7 +1,7 @@
 //! The browser's end of the bridge WebSocket: hello, snapshot, live events, actions, and
 //! reconnecting with backoff. Each fresh snapshot replaces the client state.
 use bridge_protocol::{
-	Action, ClientMessage, Hello, PROTOCOL_VERSION, ServerMessage, decode, encode,
+	Action, ClientMessage, Hello, PROTOCOL_VERSION, ServerMessage, UploadStatus, decode, encode,
 };
 use client_core::{Command, Envelope, State};
 use std::{cell::RefCell, collections::VecDeque, rc::Rc};
@@ -42,6 +42,9 @@ pub struct Link {
 	/// Why the bridge last refused us, shown until the next snapshot.
 	pub notice: Option<String>,
 	ctx: egui::Context,
+	/// Counts sockets; an upload started on an older one is lost.
+	connection: u64,
+	upload_statuses: Vec<UploadStatus>,
 }
 
 fn socket_url() -> String {
@@ -78,6 +81,8 @@ impl Link {
 			next_request: 1,
 			notice: None,
 			ctx: ctx.clone(),
+			connection: 0,
+			upload_statuses: Vec::new(),
 		};
 		link.connect();
 		link
@@ -87,8 +92,32 @@ impl Link {
 		self.status
 	}
 
+	pub fn ctx(&self) -> &egui::Context {
+		&self.ctx
+	}
+
+	/// The current socket, for uploads that stream binary frames on it.
+	pub fn socket(&self) -> Option<web_sys::WebSocket> {
+		self.socket.clone()
+	}
+
+	pub fn connection(&self) -> u64 {
+		self.connection
+	}
+
+	pub fn next_request(&mut self) -> u64 {
+		let id = self.next_request;
+		self.next_request += 1;
+		id
+	}
+
+	pub fn take_upload_statuses(&mut self) -> Vec<UploadStatus> {
+		std::mem::take(&mut self.upload_statuses)
+	}
+
 	fn connect(&mut self) {
 		self.status = Status::Connecting;
+		self.connection += 1;
 		let Ok(socket) = web_sys::WebSocket::new(&self.url) else {
 			self.lost();
 			return;
@@ -196,6 +225,7 @@ impl Link {
 						}
 					}
 					Ok(ServerMessage::Error(error)) => self.notice = Some(error.message),
+					Ok(ServerMessage::Upload(status)) => self.upload_statuses.push(status),
 					Ok(ServerMessage::Hello(_) | ServerMessage::Pong { .. }) => {}
 					Err(error) => self.notice = Some(error.to_string()),
 				},
@@ -220,11 +250,11 @@ impl Link {
 				state.command_rejected(command);
 				continue;
 			}
-			let request_id = self.next_request;
-			self.next_request += 1;
+			let request_id = self.next_request();
 			self.send(&ClientMessage::Action(Action {
 				request_id,
 				command,
+				upload: None,
 			}));
 		}
 	}

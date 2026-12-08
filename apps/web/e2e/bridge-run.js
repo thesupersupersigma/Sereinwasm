@@ -1,6 +1,7 @@
-// End-to-end run of the web app against a running bridge: open one channel by deep link, then
-// send, edit and delete one message through the UI. A second WebSocket client watches the
-// bridge's event stream and confirms each step, so nothing depends on reading the canvas.
+// End-to-end run of the web app against a running bridge: open one channel by deep link, send,
+// edit and delete one message through the UI, and upload one small text file. A second WebSocket
+// client watches the bridge's event stream and confirms each step, so nothing depends on reading
+// the canvas.
 //
 //   node apps/web/e2e/bridge-run.js [base-url] [channel-id] [out-dir]
 //
@@ -25,6 +26,8 @@ const sent = `swasm e2e ${stamp}`;
 const edited = `swasm e2e ${stamp} (edited)`;
 // Layout of a 1280×800 viewport: the composer sits at the bottom of the chat column.
 const COMPOSER = { x: 640, y: 769 };
+const ATTACH = { x: 340, y: 769 };
+const ATTACH_FILES = { x: 404, y: 690 };
 
 // ---- observer: a plain protocol client on the same bridge -------------------------------
 const events = [];
@@ -135,6 +138,29 @@ function waitFor(label, test, ms = 20000) {
     messageId = undefined;
     await page.waitForTimeout(1500);
     await page.screenshot({ path: `${out}/5-deleted.png` });
+
+    // Upload: one small text file through the composer's "+" → "Attach files" picker, sent
+    // with a caption, then removed again by id (the UI delete path is proven above).
+    const filename = `swasm-e2e-${stamp}.txt`;
+    const chooser = page.waitForEvent('filechooser', { timeout: 15000 });
+    await page.mouse.click(ATTACH.x, ATTACH.y);
+    await page.waitForTimeout(800);
+    await page.mouse.click(ATTACH_FILES.x, ATTACH_FILES.y);
+    await (await chooser).setFiles({ name: filename, mimeType: 'text/plain', buffer: Buffer.from('Sereinwasm upload check\n') });
+    await page.waitForTimeout(1500);
+    await page.screenshot({ path: `${out}/6-staged.png` });
+    await page.mouse.click(COMPOSER.x, COMPOSER.y);
+    await page.keyboard.type(`${sent} (file)`, { delay: 15 });
+    await page.keyboard.press('Enter');
+    const upload = await waitFor('the uploaded file', (kind, text) => kind === 'Message' && text.includes(filename), 60000);
+    messageId = upload.event.Message.id;
+    step('upload', true, `message ${messageId}`);
+    await page.waitForTimeout(1500);
+    await page.screenshot({ path: `${out}/7-uploaded.png` });
+    protocolDelete(observer, channel, messageId);
+    await waitFor('the upload clean-up', (kind, text) => kind === 'Delete' && text.includes(`"${messageId}"`));
+    messageId = undefined;
+    step('upload removed', true);
   } catch (error) {
     step('run', false, error.message);
     await page.screenshot({ path: `${out}/failed.png` }).catch(() => {});

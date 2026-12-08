@@ -11,6 +11,8 @@ pub struct WebApp {
 	link: crate::link::Link,
 	#[cfg(all(target_arch = "wasm32", not(feature = "demo")))]
 	images: crate::images::Images,
+	#[cfg(all(target_arch = "wasm32", not(feature = "demo")))]
+	uploads: crate::uploads::Uploads,
 	/// A channel named by the page's `#/channels/..` hash, opened once the session has it.
 	#[cfg(all(target_arch = "wasm32", not(feature = "demo")))]
 	pending_route: Option<model::Id>,
@@ -27,6 +29,8 @@ impl WebApp {
 			link: crate::link::Link::new(ctx),
 			#[cfg(all(target_arch = "wasm32", not(feature = "demo")))]
 			images: crate::images::Images::new(ctx),
+			#[cfg(all(target_arch = "wasm32", not(feature = "demo")))]
+			uploads: crate::uploads::Uploads::default(),
 			#[cfg(all(target_arch = "wasm32", not(feature = "demo")))]
 			pending_route: crate::route::parse(&crate::route::browser::current()),
 		}
@@ -60,8 +64,13 @@ impl eframe::App for WebApp {
 				connecting_screen(ui, status, self.link.notice.as_deref());
 				return;
 			}
+			self.uploads
+				.update(&mut self.messaging, &mut self.state, &mut self.link);
 			let mut commands = self.open_pending_route(status);
 			commands.extend(self.frame(ui));
+			let commands = self
+				.uploads
+				.intercept(commands, &mut self.state, &mut self.link);
 			self.link.dispatch(&mut self.state, commands);
 			self.images.update(&mut self.messaging);
 			if self.pending_route.is_none()

@@ -26,7 +26,8 @@ Last updated: 2026-12-08 (Phase 5 in progress).
 | Writing | Reactions (add/remove, who reacted) | works (fake) |
 | Writing | Typing indicators | wired (fake mode sends none) |
 | Writing | Mentions, emoji picker, stickers, GIFs, polls, slash commands, forwarding | wired |
-| Attachments | Uploading files (`<input type=file>` → bridge) | not yet |
+| Attachments | Uploading files to a message (`<input type=file>` → `UploadBegin` + binary frames → bridge stages on disk → desktop's upload path); up to 10 files, 100 MB together | works (fake) |
+| Attachments | Pasting or dropping files, image previews in the upload tray, files on new forum posts, sharing emoji/stickers as images, external file hosts | not yet (forum posts with files are refused with a notice) |
 | Media | Avatars, server icons, emoji, stickers, attachment and embed images (`/media` proxy on the bridge; URLs from desktop's `media_urls.rs`; decoded by the browser) | works (fake: generated placeholder images) |
 | Media | Animated GIF/WebP/APNG playback, video stills, Lottie stickers, application icons | not yet: first frame or fallback art |
 | Media | Attachment downloads ("save as") | not yet |

@@ -125,6 +125,7 @@ fn client_messages_round_trip() {
 		round_trip(&ClientMessage::Action(Action {
 			request_id: 2,
 			command,
+			upload: None,
 		}));
 	}
 }
@@ -179,4 +180,56 @@ fn binary_frames_split_by_channel() {
 		Some((0x01, &[7_u8, 8][..]))
 	);
 	assert_eq!(bridge_protocol::binary::split(&[]), None);
+}
+
+#[test]
+fn uploads_round_trip_and_check_limits() {
+	use bridge_protocol::{
+		MAX_UPLOAD_BYTES, UploadBegin, UploadFile, UploadState, UploadStatus, binary,
+	};
+	let begin = UploadBegin {
+		upload_id: 9,
+		files: vec![UploadFile {
+			name: "photo.png".into(),
+			size: 12,
+			spoiler: true,
+		}],
+	};
+	assert_eq!(begin.check(), Ok(12));
+	round_trip(&ClientMessage::UploadBegin(begin.clone()));
+	round_trip(&ServerMessage::Upload(UploadStatus {
+		upload_id: 9,
+		state: UploadState::Uploading { sent: 3, total: 12 },
+	}));
+	round_trip(&ServerMessage::Upload(UploadStatus {
+		upload_id: 9,
+		state: UploadState::Failed("no".into()),
+	}));
+	// An action without an upload keeps the old shape (no `upload` key).
+	let plain = encode(&ClientMessage::Ping { nonce: 1 }).unwrap();
+	assert!(!plain.contains("upload"));
+
+	let empty = UploadBegin {
+		files: vec![],
+		..begin.clone()
+	};
+	assert!(empty.check().is_err());
+	let mut big = begin.clone();
+	big.files[0].size = MAX_UPLOAD_BYTES + 1;
+	assert!(big.check().is_err());
+	let mut many = begin.clone();
+	many.files = vec![begin.files[0].clone(); 11];
+	assert!(many.check().is_err());
+	let mut unnamed = begin;
+	unnamed.files[0].name.clear();
+	assert!(unnamed.check().is_err());
+
+	let frame = binary::upload_frame(0x0102_0304_0506_0708, b"abc");
+	let (channel, payload) = binary::split(&frame).unwrap();
+	assert_eq!(channel, binary::UPLOAD_DATA);
+	assert_eq!(
+		binary::upload_payload(payload),
+		Some((0x0102_0304_0506_0708, &b"abc"[..]))
+	);
+	assert_eq!(binary::upload_payload(&[1, 2, 3]), None);
 }

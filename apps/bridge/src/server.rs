@@ -21,11 +21,15 @@ use axum::{
 };
 use bridge_protocol::{
 	ActionResult, ClientMessage, ErrorCode, ErrorFrame, Hello, MAX_TEXT_FRAME_BYTES,
-	PROTOCOL_VERSION, ServerMessage,
+	MAX_UPLOAD_CHUNK, PROTOCOL_VERSION, ServerMessage, UploadState, UploadStatus, binary,
 };
 use client_core::Command;
-use std::{path::Path, sync::Arc, time::Duration};
-use tokio::sync::broadcast::error::RecvError;
+use std::{
+	path::{Path, PathBuf},
+	sync::Arc,
+	time::Duration,
+};
+use tokio::sync::{broadcast::error::RecvError, mpsc};
 
 /// Where the session's commands go.
 pub enum Backend {
@@ -43,6 +47,25 @@ impl Backend {
 			Self::Discord(discord) => discord.execute(command),
 		}
 	}
+
+	/// A command that sends files the tab uploaded; `report` hears how the upload goes.
+	fn upload(
+		&self,
+		command: Command,
+		ready: crate::staging::Ready,
+		report: impl Fn(UploadState) + Send + 'static,
+	) -> Result<(), String> {
+		match self {
+			Self::Fake(fake) => {
+				fake.send_files(command, &ready.files)?;
+				let total = ready.files.iter().map(|file| file.size).sum();
+				report(UploadState::Uploading { sent: total, total });
+				report(UploadState::Finished);
+				Ok(())
+			}
+			Self::Discord(discord) => discord.upload(command, ready, report),
+		}
+	}
 }
 
 #[derive(Clone)]
@@ -52,6 +75,8 @@ struct App {
 	verifier: Option<Arc<Verifier>>,
 	build_id: Arc<str>,
 	media: Arc<Media>,
+	/// Where tabs' uploads are staged until they are sent.
+	upload_dir: PathBuf,
 }
 
 impl FromRef<App> for Arc<Media> {
@@ -80,6 +105,7 @@ pub fn router(
 	backend: Arc<Backend>,
 	verifier: Option<Arc<Verifier>>,
 	media: Arc<Media>,
+	upload_dir: PathBuf,
 	dist: &Path,
 ) -> Router {
 	let info = build_info(dist);
@@ -97,6 +123,7 @@ pub fn router(
 		verifier,
 		build_id: info.build_id.unwrap_or_else(|| "dev".into()).into(),
 		media,
+		upload_dir,
 	};
 	let files = tower_http::services::ServeDir::new(dist).fallback(
 		tower_http::services::ServeFile::new(dist.join("index.html")),
@@ -134,7 +161,21 @@ pub async fn run(config: Config) -> Result<(), String> {
 		log("SWASM_INSECURE_DEV: no authentication, listening on loopback only");
 	}
 	let media = Media::new(!config.fake)?;
-	let app = router(hub, Arc::new(backend), verifier, media, &config.dist);
+	let upload_dir = if config.fake {
+		std::env::temp_dir().join("swasm-uploads")
+	} else {
+		config.data_dir.join("uploads")
+	};
+	// Leftovers from a crash are never sent; start empty.
+	let _ = std::fs::remove_dir_all(&upload_dir);
+	let app = router(
+		hub,
+		Arc::new(backend),
+		verifier,
+		media,
+		upload_dir,
+		&config.dist,
+	);
 	let listener = tokio::net::TcpListener::bind(config.bind)
 		.await
 		.map_err(|_| format!("cannot listen on {}", config.bind))?;
@@ -213,41 +254,104 @@ async fn tab(app: App, mut socket: WebSocket) {
 	if !send(&mut socket, snapshot).await {
 		return;
 	}
+	let mut staging = crate::staging::Staging::new(&app.upload_dir);
+	// Upload progress for this tab only.
+	let (notify, mut notices) = mpsc::unbounded_channel::<ServerMessage>();
 	loop {
-		tokio::select! {
+		let reply = tokio::select! {
 			frame = live.recv() => match frame {
-				Ok(frame) => if !send(&mut socket, frame.as_ref()).await { return },
+				Ok(frame) => if send(&mut socket, frame.as_ref()).await { continue } else { return },
 				// Too far behind: close, and the tab reconnects for a fresh snapshot.
 				Err(RecvError::Lagged(_)) | Err(RecvError::Closed) => return,
 			},
+			Some(notice) = notices.recv() => notice,
 			incoming = socket.recv() => {
 				let Some(Ok(message)) = incoming else { return };
-				let text = match message {
-					Message::Text(text) => text,
+				match message {
+					Message::Text(text) => match client_message(&app, &mut staging, &notify, &text).await {
+						Some(reply) => reply,
+						None => continue,
+					},
+					Message::Binary(bytes) => match upload_data(&mut staging, &bytes).await {
+						Some(reply) => reply,
+						None => continue,
+					},
 					Message::Close(_) => return,
-					// Binary frames are reserved for voice (channel 0x01); dropped in v1.
 					_ => continue,
-				};
-				let reply = match bridge_protocol::decode::<ClientMessage>(&text) {
-					Ok(ClientMessage::Action(action)) => ServerMessage::ActionResult(ActionResult {
-						request_id: action.request_id,
-						result: app.backend.execute(action.command),
-					}),
-					Ok(ClientMessage::Ping { nonce }) => ServerMessage::Pong { nonce },
-					Ok(ClientMessage::Hello(_)) => continue,
-					Err(_) => ServerMessage::Error(ErrorFrame {
-						code: ErrorCode::Malformed,
-						message: "malformed frame".into(),
-					}),
-				};
-				if let Some(reply) = hub::frame(&reply)
-					&& !send(&mut socket, reply).await
-				{
-					return;
 				}
 			}
+		};
+		if let Some(reply) = hub::frame(&reply)
+			&& !send(&mut socket, reply).await
+		{
+			return;
 		}
 	}
+}
+
+/// One text frame from a tab; `None` when it needs no reply.
+async fn client_message(
+	app: &App,
+	staging: &mut crate::staging::Staging,
+	notify: &mpsc::UnboundedSender<ServerMessage>,
+	text: &str,
+) -> Option<ServerMessage> {
+	let upload = |upload_id, state| Some(ServerMessage::Upload(UploadStatus { upload_id, state }));
+	Some(match bridge_protocol::decode::<ClientMessage>(text) {
+		Ok(ClientMessage::Action(action)) => {
+			let result = match action.upload {
+				None => app.backend.execute(action.command),
+				Some(upload_id) => match staging.take(upload_id) {
+					None => Err("The files were not received; attach them again".into()),
+					Some(ready) => {
+						let notify = notify.clone();
+						app.backend.upload(action.command, ready, move |state| {
+							let _ = notify
+								.send(ServerMessage::Upload(UploadStatus { upload_id, state }));
+						})
+					}
+				},
+			};
+			ServerMessage::ActionResult(ActionResult {
+				request_id: action.request_id,
+				result,
+			})
+		}
+		Ok(ClientMessage::UploadBegin(begin)) => {
+			let upload_id = begin.upload_id;
+			return match staging.begin(begin).await {
+				Ok(()) => None,
+				Err(reason) => upload(upload_id, UploadState::Failed(reason.into())),
+			};
+		}
+		Ok(ClientMessage::Ping { nonce }) => ServerMessage::Pong { nonce },
+		Ok(ClientMessage::Hello(_)) => return None,
+		Err(_) => ServerMessage::Error(ErrorFrame {
+			code: ErrorCode::Malformed,
+			message: "malformed frame".into(),
+		}),
+	})
+}
+
+/// One binary frame: upload bytes. Voice (channel 0x01) is reserved and dropped in v1.
+async fn upload_data(staging: &mut crate::staging::Staging, frame: &[u8]) -> Option<ServerMessage> {
+	let (binary::UPLOAD_DATA, payload) = binary::split(frame)? else {
+		return None;
+	};
+	let Some((upload_id, bytes)) =
+		binary::upload_payload(payload).filter(|(_, bytes)| bytes.len() <= MAX_UPLOAD_CHUNK)
+	else {
+		return Some(ServerMessage::Error(ErrorFrame {
+			code: ErrorCode::Malformed,
+			message: "malformed upload frame".into(),
+		}));
+	};
+	let state = match staging.data(upload_id, bytes).await {
+		Ok(false) => return None,
+		Ok(true) => UploadState::Received,
+		Err(reason) => UploadState::Failed(reason.into()),
+	};
+	Some(ServerMessage::Upload(UploadStatus { upload_id, state }))
 }
 
 #[cfg(test)]
@@ -270,6 +374,7 @@ mod tests {
 			backend,
 			None,
 			crate::media::Media::new(false).unwrap(),
+			std::env::temp_dir().join(format!("swasm-test-uploads-{}", std::process::id())),
 			&dist,
 		);
 		let listener = tokio::net::TcpListener::bind("127.0.0.1:0").await.unwrap();
@@ -326,6 +431,7 @@ mod tests {
 				encode(&ClientMessage::Action(Action {
 					request_id,
 					command,
+					upload: None,
 				}))
 				.unwrap(),
 			)
@@ -397,5 +503,106 @@ mod tests {
 				.iter()
 				.any(|e| matches!(e, Event::Message(m) if m.id == message.id))
 		);
+	}
+
+	#[tokio::test]
+	async fn uploads_stage_bytes_then_send_them() {
+		use bridge_protocol::{UploadBegin, UploadFile, UploadState, binary};
+		let url = serve().await;
+		let (mut tab, _) = tokio_tungstenite::connect_async(&url).await.unwrap();
+		tab.send(hello(bridge_protocol::PROTOCOL_VERSION))
+			.await
+			.unwrap();
+		next(&mut tab).await;
+		next(&mut tab).await;
+		let begin = |upload_id, size| {
+			Message::text(
+				encode(&ClientMessage::UploadBegin(UploadBegin {
+					upload_id,
+					files: vec![UploadFile {
+						name: "notes.txt".into(),
+						size,
+						spoiler: true,
+					}],
+				}))
+				.unwrap(),
+			)
+		};
+		let send = |request_id, upload| {
+			Message::text(
+				encode(&ClientMessage::Action(Action {
+					request_id,
+					command: Command::Send {
+						sticker: None,
+						channel: Id(21),
+						content: "with a file".into(),
+						nonce: format!("u{request_id}"),
+						reply: None,
+					},
+					upload: Some(upload),
+				}))
+				.unwrap(),
+			)
+		};
+
+		// Sending before the bytes are in is refused; nothing is posted.
+		tab.send(begin(7, 6)).await.unwrap();
+		tab.send(Message::binary(binary::upload_frame(7, b"abc")))
+			.await
+			.unwrap();
+		tab.send(send(1, 7)).await.unwrap();
+		assert!(
+			matches!(next(&mut tab).await, ServerMessage::ActionResult(r) if r.result.is_err())
+		);
+
+		tab.send(Message::binary(binary::upload_frame(7, b"def")))
+			.await
+			.unwrap();
+		assert!(matches!(
+			next(&mut tab).await,
+			ServerMessage::Upload(u) if u.upload_id == 7 && u.state == UploadState::Received
+		));
+		tab.send(send(2, 7)).await.unwrap();
+		let mut seen = (false, false, false);
+		while seen != (true, true, true) {
+			match next(&mut tab).await {
+				ServerMessage::ActionResult(r) => {
+					assert!(r.result.is_ok());
+					seen.0 = true;
+				}
+				ServerMessage::Event(e) => {
+					if let Event::Message(m) = e.event {
+						assert_eq!(m.attachments.len(), 1);
+						assert_eq!(m.attachments[0].filename, "notes.txt");
+						assert_eq!(m.attachments[0].size, 6);
+						assert!(m.attachments[0].spoiler);
+						seen.1 = true;
+					}
+				}
+				ServerMessage::Upload(u) if u.state == UploadState::Finished => seen.2 = true,
+				_ => {}
+			}
+		}
+		// The staged bytes were used once; a second send of the same upload is refused.
+		tab.send(send(3, 7)).await.unwrap();
+		assert!(
+			matches!(next(&mut tab).await, ServerMessage::ActionResult(r) if r.result.is_err())
+		);
+
+		// Announcing too much, or sending bytes for an unknown upload, fails that upload.
+		tab.send(begin(8, bridge_protocol::MAX_UPLOAD_BYTES + 1))
+			.await
+			.unwrap();
+		assert!(matches!(
+			next(&mut tab).await,
+			ServerMessage::Upload(u) if u.upload_id == 8 && matches!(u.state, UploadState::Failed(_))
+		));
+		tab.send(Message::binary(binary::upload_frame(99, b"x")))
+			.await
+			.unwrap();
+		assert!(matches!(
+			next(&mut tab).await,
+			ServerMessage::Upload(u) if u.upload_id == 99 && matches!(u.state, UploadState::Failed(_))
+		));
 	}
 }

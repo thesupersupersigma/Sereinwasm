@@ -7,6 +7,7 @@ mod fake;
 mod hub;
 mod media;
 mod server;
+mod staging;
 
 // Desktop Serein's connection layer, compiled unchanged. The modules below stand in for the
 // desktop-only pieces it names at the crate root.

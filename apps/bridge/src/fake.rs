@@ -102,31 +102,66 @@ impl Fake {
 		message
 	}
 
+	/// A message with files the browser uploaded: its attachments carry their names and sizes
+	/// (fake mode keeps no bytes).
+	pub fn send_files(
+		&self,
+		command: Command,
+		files: &[bridge_protocol::UploadFile],
+	) -> Result<(), String> {
+		if !matches!(command, Command::Send { .. }) {
+			return Err("Only messages can carry files from the browser".into());
+		}
+		let attachments = files
+			.iter()
+			.map(|file| model::Attachment {
+				id: self.next_id(),
+				filename: file.name.clone(),
+				description: None,
+				content_type: None,
+				size: file.size,
+				media: Default::default(),
+				spoiler: file.spoiler,
+				duration_ms: None,
+				waveform: Vec::new(),
+			})
+			.collect();
+		self.send(command, attachments)
+	}
+
+	fn send(&self, command: Command, attachments: Vec<model::Attachment>) -> Result<(), String> {
+		let Command::Send {
+			channel,
+			content,
+			nonce,
+			reply,
+			..
+		} = command
+		else {
+			return Err("not a message".into());
+		};
+		let mut message = self.message(self.next_id(), channel, 0);
+		message.author = self.user.clone();
+		message.author_nick = None;
+		message.author_roles.clear();
+		message.content = content;
+		message.mentions.clear();
+		message.attachments = attachments;
+		message.nonce = Some(nonce.clone());
+		message.reply_to = reply.map(|reply| reply.target());
+		self.remember(&message);
+		self.emit(Event::SendResult {
+			nonce,
+			result: Ok(message.clone()),
+		});
+		self.emit(Event::Message(message));
+		Ok(())
+	}
+
 	/// Accepts one command; its effects arrive as events, like the real session's.
 	pub fn execute(&self, command: Command) -> Result<(), String> {
 		match command {
-			Command::Send {
-				channel,
-				content,
-				nonce,
-				reply,
-				..
-			} => {
-				let mut message = self.message(self.next_id(), channel, 0);
-				message.author = self.user.clone();
-				message.author_nick = None;
-				message.author_roles.clear();
-				message.content = content;
-				message.mentions.clear();
-				message.nonce = Some(nonce.clone());
-				message.reply_to = reply.map(|reply| reply.target());
-				self.remember(&message);
-				self.emit(Event::SendResult {
-					nonce,
-					result: Ok(message.clone()),
-				});
-				self.emit(Event::Message(message));
-			}
+			command @ Command::Send { .. } => return self.send(command, Vec::new()),
 			Command::History {
 				channel,
 				before,

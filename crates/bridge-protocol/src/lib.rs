@@ -30,6 +30,8 @@ pub enum ServerMessage {
 	Pong {
 		nonce: u64,
 	},
+	/// Progress of one staged upload (see [`UploadBegin`]); only to the tab that sent it.
+	Upload(UploadStatus),
 }
 
 /// Browser → server.
@@ -38,7 +40,11 @@ pub enum ServerMessage {
 pub enum ClientMessage {
 	Hello(Hello),
 	Action(Action),
-	Ping { nonce: u64 },
+	Ping {
+		nonce: u64,
+	},
+	/// Announces files whose bytes follow as [`binary::UPLOAD_DATA`] frames.
+	UploadBegin(UploadBegin),
 }
 
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
@@ -67,6 +73,79 @@ pub struct Action {
 	/// Chosen by the browser, unique per connection; echoed in `ActionResult`.
 	pub request_id: u64,
 	pub command: client_core::Command,
+	/// A completely received [`UploadBegin`] whose files this command sends (a `Send` with
+	/// attachments). Absent for every other command.
+	#[serde(default, skip_serializing_if = "Option::is_none")]
+	pub upload: Option<u64>,
+}
+
+/// Most files in one upload (Discord's own limit).
+pub const MAX_UPLOAD_FILES: usize = 10;
+/// Most bytes in one upload from the browser. Lower than Discord's own maximum: the bridge
+/// stages the bytes on disk, and the browser reads them from the chosen files as it sends.
+pub const MAX_UPLOAD_BYTES: u64 = 100 * 1024 * 1024;
+/// Largest payload in one [`binary::UPLOAD_DATA`] frame.
+pub const MAX_UPLOAD_CHUNK: usize = 256 * 1024;
+
+/// Files the browser is about to send. Their bytes follow, in order and back to back, as
+/// [`binary::UPLOAD_DATA`] frames tagged with `upload_id`; file boundaries come from `size`.
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
+pub struct UploadBegin {
+	/// Chosen by the browser, unique per connection.
+	pub upload_id: u64,
+	pub files: Vec<UploadFile>,
+}
+
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
+pub struct UploadFile {
+	pub name: String,
+	pub size: u64,
+	pub spoiler: bool,
+}
+
+impl UploadBegin {
+	/// Checks the limits both sides enforce.
+	pub fn check(&self) -> Result<u64, &'static str> {
+		if self.files.is_empty() || self.files.len() > MAX_UPLOAD_FILES {
+			return Err("Choose between 1 and 10 files");
+		}
+		if self
+			.files
+			.iter()
+			.any(|file| file.size == 0 || file.name.is_empty() || file.name.len() > 255)
+		{
+			return Err("Files must be nonempty, with names up to 255 bytes");
+		}
+		let total = self.files.iter().map(|file| file.size).sum::<u64>();
+		if total > MAX_UPLOAD_BYTES {
+			return Err("Files sent from the browser are limited to 100 MB together");
+		}
+		Ok(total)
+	}
+}
+
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
+pub struct UploadStatus {
+	pub upload_id: u64,
+	pub state: UploadState,
+}
+
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum UploadState {
+	/// The bridge has every byte; the `Action` that sends them may follow.
+	Received,
+	/// Discord is receiving the files.
+	Uploading {
+		sent: u64,
+		total: u64,
+	},
+	/// Discord challenged the send; the browser cannot solve challenges yet.
+	Verifying,
+	Sending,
+	Finished,
+	Cancelled,
+	Failed(String),
 }
 
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
@@ -166,6 +245,23 @@ pub fn decode<T: for<'de> Deserialize<'de>>(text: &str) -> Result<T, DecodeError
 pub mod binary {
 	/// Voice audio frames (reserved).
 	pub const VOICE_AUDIO: u8 = 0x01;
+	/// Upload bytes, browser → bridge: `[0x02][upload_id: u64 big-endian][bytes]`.
+	pub const UPLOAD_DATA: u8 = 0x02;
+
+	/// One upload frame.
+	pub fn upload_frame(upload_id: u64, bytes: &[u8]) -> Vec<u8> {
+		let mut frame = Vec::with_capacity(9 + bytes.len());
+		frame.push(UPLOAD_DATA);
+		frame.extend(upload_id.to_be_bytes());
+		frame.extend(bytes);
+		frame
+	}
+
+	/// The upload id and bytes of an [`UPLOAD_DATA`] payload (after [`split`]).
+	pub fn upload_payload(payload: &[u8]) -> Option<(u64, &[u8])> {
+		let (id, bytes) = payload.split_first_chunk::<8>()?;
+		Some((u64::from_be_bytes(*id), bytes))
+	}
 
 	/// Splits a binary frame into its channel byte and payload.
 	pub fn split(frame: &[u8]) -> Option<(u8, &[u8])> {
