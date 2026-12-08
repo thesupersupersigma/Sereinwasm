@@ -15,6 +15,10 @@ pub struct WebApp {
 	uploads: crate::uploads::Uploads,
 	#[cfg(all(target_arch = "wasm32", not(feature = "demo")))]
 	notify: crate::notify::Notify,
+	#[cfg(all(target_arch = "wasm32", not(feature = "demo")))]
+	paste: crate::paste::Paste,
+	#[cfg(target_arch = "wasm32")]
+	prefs: crate::prefs::Prefs,
 	/// A channel named by the page's `#/channels/..` hash, opened once the session has it.
 	#[cfg(all(target_arch = "wasm32", not(feature = "demo")))]
 	pending_route: Option<model::Id>,
@@ -26,9 +30,18 @@ impl WebApp {
 		ui::design::apply(ctx);
 		#[allow(unused_mut, reason = "only the bridge build adjusts the UI here")]
 		let mut messaging = ui::MessagingUi::default();
+		#[cfg(all(target_arch = "wasm32", not(feature = "demo")))]
+		let notify = crate::notify::Notify::new(&mut messaging);
+		// After the notification default, so a saved choice wins.
+		#[cfg(target_arch = "wasm32")]
+		let prefs = crate::prefs::Prefs::load(&mut messaging, ctx);
 		Self {
 			#[cfg(all(target_arch = "wasm32", not(feature = "demo")))]
-			notify: crate::notify::Notify::new(&mut messaging),
+			notify,
+			#[cfg(all(target_arch = "wasm32", not(feature = "demo")))]
+			paste: crate::paste::Paste::new(ctx),
+			#[cfg(target_arch = "wasm32")]
+			prefs,
 			messaging,
 			state: initial_state(),
 			#[cfg(all(target_arch = "wasm32", not(feature = "demo")))]
@@ -81,6 +94,12 @@ impl eframe::App for WebApp {
 				commands.push(command);
 			}
 			commands.extend(self.frame(ui));
+			self.paste.update(
+				ui.ctx(),
+				&mut self.messaging,
+				&mut self.state,
+				&mut self.uploads,
+			);
 			let commands = self
 				.uploads
 				.intercept(commands, &mut self.state, &mut self.link);
@@ -99,6 +118,7 @@ impl eframe::App for WebApp {
 		{
 			let _commands = self.frame(ui);
 		}
+		self.prefs.update(&self.messaging, ui.ctx());
 	}
 }
 

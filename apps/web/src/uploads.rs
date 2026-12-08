@@ -71,12 +71,7 @@ impl Uploads {
 			self.open_picker(link.ctx());
 		}
 		let picked = std::mem::take(&mut *self.picked.borrow_mut());
-		for file in picked {
-			if let Err(notice) = self.admit(file) {
-				messaging.toasts.push(ui::design::Level::Error, notice);
-				break;
-			}
-		}
+		self.stage(picked, messaging);
 		for (key, spoiler) in std::mem::take(&mut messaging.attachment_spoiler_requests) {
 			if let Some(staged) = self.staged.iter_mut().find(|staged| staged.key == key) {
 				staged.spoiler = spoiler;
@@ -123,6 +118,17 @@ impl Uploads {
 		input.set_onchange(Some(on_change.as_ref().unchecked_ref()));
 		input.click();
 		self.picker = Some((input, on_change));
+	}
+
+	/// Pasted or dropped files, checked like picked ones.
+	pub fn stage(&mut self, files: Vec<web_sys::File>, messaging: &mut ui::MessagingUi) {
+		for file in files {
+			if let Err(notice) = self.admit(file) {
+				messaging.toasts.push(ui::design::Level::Error, notice);
+				break;
+			}
+		}
+		self.project(messaging);
 	}
 
 	fn admit(&mut self, file: web_sys::File) -> Result<(), &'static str> {

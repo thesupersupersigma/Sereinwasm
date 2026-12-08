@@ -8483,6 +8483,8 @@ dependencies = [
  "js-sys",
  "log",
  "model",
+ "serde",
+ "serde_json",
  "test-support",
  "time",
  "ui",
