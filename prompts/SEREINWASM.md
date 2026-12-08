@@ -234,4 +234,22 @@ Report per `prompts/_rules.md` ("When done"), plus the progress line: `SEREINWAS
   4. Desktop-only areas: confirm nothing crashes and add "desktop only" labels where the UI offers them.
   The desktop's offline fixture responder (`Desktop::command`, `apps/desktop/src/main.rs` ~4167–5067) has more
   arms the fake bridge can mirror when a feature needs a fake-mode proof.
-- Phases 6–8 untouched.
+- Session 2 (2026-12-08): restored this prompt's phase text (a Phase 1 edit had cut it to the Resume notes), added
+  Phase 9, live-testing rules (`_rules.md`, `CLAUDE.md`), cherry-picked upstream `e1b6e32` (serde_json 1.0.157).
+  Web deep links: `#/channels/<server or @me>/<channel>` opens that channel; the hash follows the open channel.
+- Live Discord run: **not done yet.** Discord is reachable from the cloud (`/api/v10/gateway` → 200), but
+  `DISCORD_TOKEN`/`SWASM_TEST_CHANNEL_ID` are saved on the cloud environment and only reach a container started
+  after they were saved; session 2's container did not have them. Next session, first check with
+  `[ -n "$DISCORD_TOKEN" ] && [ -n "$SWASM_TEST_CHANNEL_ID" ] && echo ok` (never print the values), then:
+  1. `cd apps/web && trunk build --release && cd ../.. && cargo build -p bridge`
+  2. `SWASM_INSECURE_DEV=1 SWASM_DIST=apps/web/dist ./target/debug/bridge > ignored/bridge-live.log 2>&1 &`
+     (one login; the bridge reads the token itself)
+  3. `node apps/web/e2e/bridge-run.js http://127.0.0.1:8080 "$SWASM_TEST_CHANNEL_ID" ignored/e2e-live`
+  4. stop the bridge (`pkill -f target/debug/bridge`), check `ignored/bridge-live.log` for errors.
+  The script (proved in fake mode against channel 21: open by link, send, edit via ↑, delete via Shift-hover
+  trash, all confirmed by an observer WS client) deletes by id over the protocol if anything newer arrived in the
+  channel or a step failed, so it leaves nothing behind. Screenshots of a live run may show real names: keep them
+  in `ignored/`, never commit them.
+- Fuzz lockfile: `cargo metadata --locked --manifest-path fuzz/Cargo.toml` already failed before session 2 (the
+  fork's crate changes aren't in `fuzz/Cargo.lock`); not fixed, fuzzing isn't part of this port.
+- Phases 6–9 untouched.
