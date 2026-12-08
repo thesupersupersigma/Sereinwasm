@@ -43,6 +43,18 @@
   "Reconnecting…" badge. `--features demo` keeps the offline Phase 1 build. User-facing strings in `apps/web` are
   plain English (not Fluent) for now. E2E: `docs/screenshots/web-bridge-fake.png` (open server at (32,117), channel
   at (160,142), composer at (640,769) in a 1280×800 viewport).
-- Next: Phase 5 (port the app layer feature by feature). Start with `docs/web-feature-status.md` and the fake
-  bridge answering more commands (desktop's fixture synthesizer is in `Desktop::command`, `apps/desktop/src/main.rs`
-  ~line 4160, when `state.demo`/`fixture_only`; consider moving that into a shared place for the fake bridge).
+- Phase 5 in progress (2026-12-08). Done: fake bridge answers Send, History, Edit, Delete, Pin, Reactions
+  (bounded message store); WS-level fake-mode test in `apps/bridge/src/server.rs`; voice is blocked in the browser
+  (`link.rs` → `state.command_rejected` + "Voice isn't available in the browser yet") and refused by the bridge;
+  `docs/web-feature-status.md` lists every area. Remaining, in order:
+  1. Media through the bridge: `/media?url=` proxy on the bridge (Discord CDN hosts only, size-capped, behind
+     Access) and a web-side image loader feeding the same textures desktop's `apps/desktop/src/avatars.rs` feeds
+     `ui` (study how `MessagingUi` receives avatar/attachment textures first).
+  2. Uploads: `<input type=file>` → bytes over WS (new protocol message, bounded) → bridge builds
+     `uploads::UploadRequest` (shim in `apps/bridge/src/main.rs`) and sends it on `Connection.uploads`.
+  3. Clipboard (web-sys Clipboard API), notifications (Web Notifications API), settings in `localStorage`
+     (desktop logic: `apps/desktop/src/app_settings.rs`).
+  4. Desktop-only areas: confirm nothing crashes and add "desktop only" labels where the UI offers them.
+  The desktop's offline fixture responder (`Desktop::command`, `apps/desktop/src/main.rs` ~4167–5067) has more
+  arms the fake bridge can mirror when a feature needs a fake-mode proof.
+- Phases 6–8 untouched.

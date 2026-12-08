@@ -213,11 +213,11 @@ checks builds before every commit and Coolify builds on deploy.
 | 2 | `crates/bridge-protocol` | ☑ |
 | 3 | `apps/bridge` (fake mode, CF Access JWT, real session) | ☑ |
 | 4 | Web app ↔ bridge end to end (fake mode) | ☑ |
-| 5 | Port app layer for text use | ☐ |
+| 5 | Port app layer for text use | ◐ (reading/writing done; media, uploads, browser APIs left) |
 | 6 | Build-time name randomization | ☐ |
 | 7 | Dockerfile + `docs/deploy.md` | ☐ |
 | 8 | Final check | ☐ |
-| **Total** | | **5 of 9 phases, 50 %** |
+| **Total** | | **5 of 9 phases, about 55 %** |
 
 Next after v1: voice prompt (1.19).
 
