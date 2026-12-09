@@ -1,0 +1,8 @@
+.git
+target
+ignored
+apps/web/dist
+fuzz/target
+**/node_modules
+docs/screenshots
+docs/pr-evidence
