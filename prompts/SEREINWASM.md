@@ -245,10 +245,27 @@ Report per `prompts/_rules.md` ("When done"), plus the progress line: `SEREINWAS
   - settings: `apps/web/src/prefs.rs` keeps device preferences, theme and colour preset in `localStorage`
     (`swasm.prefs.v1`), merged field by field over defaults, desktop's bounds. `paste-run.js` covers paste, drop,
     load and save+reload.
-  Remaining for Phase 5: per-account channel preferences and GIF favourites across reloads; attachment downloads;
-  animated media; upload-tray image previews; files on new forum posts; walk the desktop-only areas (tray,
-  hotkeys, game activity, updates, window controls) in the web build and label any that the UI offers; then make
-  `docs/web-feature-status.md` list every row as works / desktop only / postponed.
+- Phase 5 done (2026-12-08/09, session 3). Added, each proven in fake mode:
+  - `apps/web/src/account.rs`: per-account channel preferences (`swasm.channels.v1.<id>`) and GIF favourites
+    (`swasm.gifs.v1.<id>`) in `localStorage`, restored once per snapshot; `app.rs` `state_hooks()` runs desktop's
+    post-frame hooks (reply deletions, GIF favourites, emoji frecency, preload retries) and `sync_reading_zoom`
+    every frame (without it `animate_gifs` stays off and animations never play). Reading settings are in `prefs.rs`.
+  - downloads: bridge `/download?url=&name=` (`media.rs`: same hosts as `/media`, streaming, 500 MiB cap, 4 at once,
+    600 s, `Content-Disposition: attachment`, CSP sandbox); `apps/web/src/downloads.rs` answers the Download, Copy
+    image (PNG `ClipboardItem`) and embed requests.
+  - animation: `apps/web/src/animation.rs` decodes GIF/WebP/APNG frames (≤ 4096 px source, 600 frames, 48 MiB);
+    fake `/media` serves a red/blue GIF for `.gif` paths.
+  - upload tray thumbnails (`uploads.rs`, 320 px), attachment viewer, files on new forum posts (bridge `CreatePost`
+    upload path, fake `PostCreated` + starter message).
+  - desktop-only areas: Activity, Updates, Extensions/Themes and font import show `web-desktop-only` (all 15
+    locales); the sound page says so too; picture pickers (avatar, icons, emoji, stickers) end with a clear
+    "isn't available in the browser yet" error. `docs/web-feature-status.md` lists every row as works (fake) /
+    works (wired) / desktop only / postponed.
+  - bridge logs Discord lifecycle lines (connecting, ready with counts, resumed, disconnects throttled, failures)
+    without contents or tokens.
+  - e2e scripts in `apps/web/e2e/`: `common.js` (`socketUrl()` reads the build's `swasm-ws` meta), `bridge-run.js`,
+    `paste-run.js`, `files-run.js` (channel prefs + download), `notify-run.js`, `extras-run.js` (animation pixels,
+    General settings note).
   Screenshot note: take them at `deviceScaleFactor: 1`; at 2, headless Chromium reports
   `devicePixelContentBoxSize` in CSS px and the page renders doubled (a headless quirk, not an app bug).
   The desktop's offline fixture responder (`Desktop::command`, `apps/desktop/src/main.rs` ~4167–5067) has more
@@ -264,4 +281,22 @@ Report per `prompts/_rules.md` ("When done"), plus the progress line: `SEREINWAS
   <screenshot dir>`; it cleans up after itself); screenshots of a live run may show real names, never commit them.
 - Fuzz lockfile: `cargo metadata --locked --manifest-path fuzz/Cargo.toml` already failed before session 2 (the
   fork's crate changes aren't in `fuzz/Cargo.lock`); not fixed, fuzzing isn't part of this port.
-- Phases 6–9 untouched.
+- Phase 6 done (2026-12-09). `tools/swasm-randomize` (`cargo run --release -p swasm-randomize -- <dist> [map dir]`,
+  seed from `SWASM_BUILD_SEED`, random if unset): renames the `.js`/`.wasm`/`.png`, rewrites the canvas id (element
+  and CSS), sets `<title>swasm`, WS path `/ws/<24 alnum>` in the `swasm-ws` meta and `dist/swasm-build.json`,
+  recomputes trunk's SRI `integrity` hashes (the JS is rewritten, so the old hash blocks it), writes
+  `build-map-<seed>.json` to the map dir. The bridge accepts only `/ws/<alnum>` from that file and logs which path
+  it uses. Two seeds → different names, both pass `bridge-run.js`; old `/ws` gets the SPA page, not a socket.
+- Phase 7 done (2026-12-09): `Dockerfile` (builder: rustup toolchain from `rust-toolchain.toml`, trunk 0.22.2,
+  wasm-bindgen 0.2.130, binaryen version_131 matching `Trunk.toml`; runtime: bookworm-slim, uid 10001, `/data`,
+  `HEALTHCHECK /healthz`), `.dockerignore`, `docs/deploy.md` (Coolify, Tunnel, Access, token, first run, rollback,
+  live-test checklist). Docker in cloud sessions: start `dockerd` by hand; Docker Hub answers 429, so pull
+  `mirror.gcr.io/library/debian:bookworm-slim` and tag it `debian:bookworm-slim`; build with `--network host`, the
+  proxy as build args and `ignored/Dockerfile.ccr` (a copy that trusts `ignored/ccr-ca.crt` and uses https apt
+  mirrors; never commit it). A full image build uses ~25 GB of disk; delete `target/*/debug/incremental` first.
+  Proven: image builds (244 MB), runs as uid 10001, HEALTHCHECK healthy, `bridge-run.js` 8/8 against the container
+  in fake mode; without `SWASM_INSECURE_DEV` it refuses to start unless both CF vars are set, and then answers 403
+  on everything but `/healthz`. No-AVX: the image's bridge passed `bridge-run.js` under `qemu-x86_64 -cpu Westmere`
+  (control: `vzeroupper` traps there). Not proven: BoringSSL/TLS without AVX (fake mode makes no outbound calls),
+  Coolify itself, the real Discord path.
+- Phases 8–9 untouched.

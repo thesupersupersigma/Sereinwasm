@@ -216,12 +216,12 @@ checks builds before every commit and Coolify builds on deploy.
 | 2 | `crates/bridge-protocol` | ☑ |
 | 3 | `apps/bridge` (fake mode, CF Access JWT, real session) | ☑ |
 | 4 | Web app ↔ bridge end to end (fake mode) | ☑ |
-| 5 | Port app layer for text use | ◐ (reading, writing, media proxy, uploads, notifications, paste/drop, settings done in fake mode; downloads, animated media, per-account prefs, desktop-only labels left) |
-| 6 | Build-time name randomization | ☐ |
-| 7 | Dockerfile + `docs/deploy.md` | ☐ |
+| 5 | Port app layer for text use | ☑ (every area works in fake mode or is labelled desktop only / postponed; see `docs/web-feature-status.md`) |
+| 6 | Build-time name randomization | ☑ |
+| 7 | Dockerfile + `docs/deploy.md` | ☑ (image built and run in fake mode here; the live test is the owner's first deploy) |
 | 8 | Final check | ☐ |
 | 9 | Sync upstream Serein (merge ViceVerse-cz/Serein main), fix fallout in bridge-protocol serde derives and the bridge's #[path] reuse of connection.rs, re-run fake and live tests | ☐ |
-| **Total** | | **5 of 10 phases done, phase 5 most of the way: about 56 %** |
+| **Total** | | **8 of 10 phases done: about 80 %** |
 
 Next after v1: voice prompt (1.19).
 
@@ -294,6 +294,8 @@ Next after v1: voice prompt (1.19).
 
 ## 5. Change Log
 
+- **2026-12-09 (build, session 3)**: Phase 5 finished (per-account prefs, downloads, animated media, tray previews,
+  forum-post files, desktop-only labels); Phase 6 `tools/swasm-randomize`; Phase 7 Dockerfile and `docs/deploy.md`.
 - **2026-12-08 (build, session 3)**: No live Discord runs from cloud sessions any more (proxy blocks WebSockets, token
   removed); the owner's first Coolify deploy is the live test, with a checklist at the end of `docs/deploy.md`.
 - **2026-12-08 (build, session 2)**: Live testing allowed (rules in CLAUDE.md/_rules.md); git identity set; upstream
