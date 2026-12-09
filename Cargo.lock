@@ -790,6 +790,7 @@ dependencies = [
  "egui",
  "extensions",
  "futures-util",
+ "image",
  "jsonwebtoken",
  "model",
  "rsa",
@@ -7120,6 +7121,15 @@ dependencies = [
 ]
 
 [[package]]
+name = "swasm-randomize"
+version = "0.1.0"
+dependencies = [
+ "base64",
+ "serde_json",
+ "sha2 0.10.9",
+]
+
+[[package]]
 name = "symphonia"
 version = "0.6.1"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -8480,6 +8490,7 @@ dependencies = [
  "eframe",
  "egui",
  "getrandom 0.4.3",
+ "image",
  "js-sys",
  "log",
  "model",

@@ -1,0 +1,15 @@
+[package]
+name = "swasm-randomize"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+publish = false
+
+[dependencies]
+serde_json.workspace = true
+# Subresource Integrity of rewritten files (trunk's `integrity="sha384-..."`).
+sha2 = "0.10"
+base64 = "0.22"
+
+[lints]
+workspace = true

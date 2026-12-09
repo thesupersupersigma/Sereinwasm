@@ -109,14 +109,23 @@ pub fn router(
 	dist: &Path,
 ) -> Router {
 	let info = build_info(dist);
-	let ws_path = info
-		.ws_path
-		.filter(|path| {
-			path.starts_with("/ws/")
+	let ws_path = match info.ws_path {
+		Some(path)
+			if path.starts_with("/ws/")
 				&& path.len() < 128
-				&& path[4..].bytes().all(|b| b.is_ascii_alphanumeric())
-		})
-		.unwrap_or_else(|| "/ws".into());
+				&& path.len() > 4
+				&& path[4..].bytes().all(|b| b.is_ascii_alphanumeric()) =>
+		{
+			// The path itself stays out of the log: it is part of what the build randomizes.
+			crate::log("WebSocket path from the build's swasm-build.json");
+			path
+		}
+		Some(_) => {
+			crate::log("swasm-build.json has an invalid ws_path; using /ws");
+			"/ws".into()
+		}
+		None => "/ws".into(),
+	};
 	let app = App {
 		hub,
 		backend,
